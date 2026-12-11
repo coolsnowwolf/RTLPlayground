@@ -391,7 +391,11 @@ var LANG = {
         nav_multicast: "Multicast",
         mld_note: "MLDv1 uses hardware snooping. MLDv2 reports and unknown IPv6 multicast are flooded.",
         nav_igmp: "IGMP Snooping",
+        igmp_router_ports: "Multicast forwarding ports",
+        igmp_router_static: "Static forwarding ports",
+        igmp_router_note: "When snooping is enabled, static router ports receive IGMP reports and leave messages for their VLAN.",
         nav_mld: "MLD Snooping",
+        mld_router_note: "Static router ports apply switch-wide to MLDv1 hardware snooping. Clear all selections to remove the static ports.",
         "nav_dhcp-snooping": "DHCP Snooping",
         sy_dhcp_trust: "Trusted ports",
         sy_dhcp_trust_required: "Select the port connected to the DHCP server.",
@@ -926,7 +930,11 @@ var LANG = {
         nav_multicast: "组播",
         mld_note: "MLDv1 使用硬件侦听。MLDv2 报告和未知 IPv6 组播流量按 VLAN 泛洪。",
         nav_igmp: "IGMP 侦听",
+        igmp_router_ports: "组播转发端口",
+        igmp_router_static: "静态转发端口",
+        igmp_router_note: "启用侦听后，静态路由器端口会接收所属 VLAN 的 IGMP 成员报告和离开报文。",
         nav_mld: "MLD 侦听",
+        mld_router_note: "静态路由器端口在全交换机的 MLDv1 硬件侦听中生效。取消全部勾选可清除静态端口。",
         "nav_dhcp-snooping": "DHCP 侦听",
         sy_dhcp_trust: "可信端口",
         sy_dhcp_trust_required: "请选择连接 DHCP 服务器的端口。",
@@ -1294,6 +1302,8 @@ var CONF_CMDS = [
     /^stp\s+(port\s+\d+|lag\s+[1-4])\s+filter\s+(on|off)$/,
     /^stp\s+(port\s+\d+|lag\s+[1-4])\s+p2p\s+(auto|on|off)$/,
     /^(igmp|mld)\s+(on|off)$/,
+    /^igmp\s+router\s+\d{1,4}\s+(?:delete|\d(?:\s+\d)*)$/,
+    /^mld\s+router\s+(?:off|\d(?:\s+\d)*)$/,
     /^mtu\s+\d+\s+\d+$/,
     /^l2\s+aging\s+\d+$/,
     /^l2\s+static\s+\d{1,2}\s+(?:delete|\d{1,4}\s+[a-fA-F0-9:-]{17}\s+\d{1,2}(?:\s+(?:name=[a-fA-F0-9]{2,80}|[\d.]+))?)$/,
@@ -4676,8 +4686,128 @@ $("sy-apply").addEventListener("click", function() {
     apply.addEventListener("click", function() {
         update(protocol + (input.checked ? " on" : " off"));
     });
-    $(protocol + "-refresh").addEventListener("click", function() { update(); });
-    tabHooks[protocol] = {enter: function() { update(); }};
+    function refresh() {
+        update();
+        if (protocol === "igmp") loadIgmpRouters();
+        else loadMldRouters();
+    }
+    $(protocol + "-refresh").addEventListener("click", refresh);
+    tabHooks[protocol] = {enter: refresh};
+});
+
+var igmpRouterSettings = $("igmp-router-settings"),
+    igmpRouterVlan = $("igmp-router-vlan"),
+    igmpRouterPicks = $("igmp-router-picks"),
+    igmpRouterApply = $("igmp-router-apply"),
+    igmpRouters = new Map(),
+    igmpRouterBusy = false;
+
+function updateIgmpRouterApply() {
+    igmpRouterApply.disabled = !igmpRouterPicks.querySelector("input:checked");
+}
+
+function renderRouterPortPicks(picks, ports, selected) {
+    picks.replaceChildren();
+    ports.forEach(function(port) {
+        var input = h("input", {type: "checkbox", value: port.port});
+        input.checked = selected.includes(port.port);
+        picks.appendChild(h("label", null, [input, h("span", {text: portLabel(port)})]));
+    });
+}
+
+function pickedRouterPorts(picks) {
+    return Array.from(picks.querySelectorAll("input:checked"), function(input) { return input.value; });
+}
+
+async function renderIgmpRouterPorts() {
+    igmpRouterPicks.replaceChildren();
+    updateIgmpRouterApply();
+    if (!igmpRouterVlan.value) return;
+    var vid = Number(igmpRouterVlan.value);
+    var vlan = await getJSON("/vlan.json?vid=" + vid);
+    var members = vlan.tagged_members.concat(vlan.untagged_members);
+    var selected = igmpRouters.get(vid) || [];
+    var ports = S.ports.filter(function(port) { return members.includes(port.port); });
+    renderRouterPortPicks(igmpRouterPicks, ports, selected);
+    updateIgmpRouterApply();
+}
+
+async function loadIgmpRouters(command, vlanChanged) {
+    if (igmpRouterBusy) return;
+    igmpRouterBusy = igmpRouterSettings.disabled = true;
+    try {
+        if (!S.n) await pollStatus();
+        if (command) await postCmd(command);
+        if (!vlanChanged) {
+            var data = await getJSON("/vlanlist.json");
+            var response = await postCmd("igmp router", true);
+            var lines = response.body.trim();
+            igmpRouters = new Map(lines === "OK" || !lines ? [] : lines.split(/\r?\n/).map(function(line) {
+                if (!/^\d{1,4}(?:\s+[1-9])+$/.test(line.trim()))
+                    throw new Error(t("t_failed", {c: "igmp router"}));
+                var values = line.trim().split(/\s+/).map(Number);
+                return [values[0], values.slice(1)];
+            }));
+            var vid = igmpRouterVlan.value;
+            igmpRouterVlan.replaceChildren();
+            (data.vlan || []).forEach(function(vlan) {
+                igmpRouterVlan.appendChild(h("option", {value: vlan.id, text: "VLAN " + vlan.id}));
+            });
+            if (Array.from(igmpRouterVlan.options).some(function(option) { return option.value === vid; }))
+                igmpRouterVlan.value = vid;
+            var body = $("igmp-router-table").tBodies[0];
+            body.replaceChildren();
+            Array.from(igmpRouters.keys()).sort(function(a, b) { return a - b; }).forEach(function(id) {
+                var row = body.insertRow();
+                row.insertCell().textContent = id;
+                row.insertCell().textContent = igmpRouters.get(id).join(", ");
+                row.insertCell().appendChild(h("button", {class: "ctl", text: t("c_delete"), onclick: function() {
+                    loadIgmpRouters("igmp router " + id + " delete");
+                }}));
+            });
+        }
+        await renderIgmpRouterPorts();
+    } catch (error) {
+        toast(error.message, "err");
+    } finally {
+        igmpRouterBusy = igmpRouterSettings.disabled = false;
+    }
+}
+
+igmpRouterVlan.addEventListener("change", function() { loadIgmpRouters(null, true); });
+igmpRouterPicks.addEventListener("change", updateIgmpRouterApply);
+igmpRouterApply.addEventListener("click", function() {
+    var ports = pickedRouterPorts(igmpRouterPicks);
+    if (ports.length) loadIgmpRouters("igmp router " + igmpRouterVlan.value + " " + ports.join(" "));
+});
+
+var mldRouterSettings = $("mld-router-settings"),
+    mldRouterPicks = $("mld-router-picks"),
+    mldRouterApply = $("mld-router-apply"),
+    mldRouterBusy = false;
+
+async function loadMldRouters(command) {
+    if (mldRouterBusy) return;
+    mldRouterBusy = mldRouterSettings.disabled = true;
+    mldRouterApply.disabled = true;
+    try {
+        if (!S.n) await pollStatus();
+        if (command) await postCmd(command);
+        var response = await postCmd("mld router", true);
+        var value = response.body.trim();
+        if (!/^ports(?:\s+[1-9])*$/.test(value))
+            throw new Error(t("t_failed", {c: "mld router"}));
+        renderRouterPortPicks(mldRouterPicks, S.ports, value.split(/\s+/).slice(1).map(Number));
+    } catch (error) {
+        toast(error.message, "err");
+    } finally {
+        mldRouterBusy = mldRouterSettings.disabled = false;
+    }
+}
+
+mldRouterPicks.addEventListener("change", function() { mldRouterApply.disabled = false; });
+mldRouterApply.addEventListener("click", function() {
+    loadMldRouters("mld router " + (pickedRouterPorts(mldRouterPicks).join(" ") || "off"));
 });
 
 $("sy-telnet").addEventListener("change", function() {
@@ -5067,10 +5197,10 @@ var CONF_OVERWRITE = [
     /^lag\s+\d\b/, /^laghash\s+\d\b/, /^isolate\s+\d{1,2}\b/,
     /^stp\s+(prio|hello|maxage|fwd|txhold|version|pathcost|bpdu)\b/,
     /^stp\s+(port\s+\d{1,2}|lag\s+[1-4])\s+(edge|cost|prio|guard|filter|p2p)\b/,
-    /^l2\s+static\s+\d{1,2}\b/, /^wol\s+schedule\s+[1-8]\b/, /^l2\s+aging\b/, /^(igmp|mld)\b/, /^mtu\s+\d{1,2}\b/, /^storm\s+\d{1,2}\s+(bcast|mcast|ucast|umcast)\b/,
+    /^l2\s+static\s+\d{1,2}\b/, /^wol\s+schedule\s+[1-8]\b/, /^l2\s+aging\b/, /^igmp\s+router\s+\d{1,4}\b/, /^mld\s+router\b/, /^mtu\s+\d{1,2}\b/, /^storm\s+\d{1,2}\s+(bcast|mcast|ucast|umcast)\b/,
     /^acl\s+\d{1,2}\b/, /^acl\s+(meter|field)\s+\d{1,2}\b/, /^acl\s+counter\s+\d{1,2}\s+(mode|width)\b/, /^acl\s+gpio\s+([0-3]|polarity)\b/, /^acl\s+default\b/, /^dhcp\s+snooping\s+trust\b/,
 ];
-var CONF_TOGGLE = [/^(poe port [1-8]) (on|off)$/, /^(dot1x)\s+(on|off)$/, /^(led (?:panel|ports))\s+(on|off)$/, /^(dhcpd|dhcp snooping)\s+(on|off)$/, /^(syslog|telnet)\s+(on|off)$/, /^(ntp)\s+(on|off)$/, /^(stp)\s+(on|off)$/, /^(lldp)\s+(on|off)$/, /^(stp\s+(port\s+\d{1,2}|lag\s+[1-4]))\s+(on|off)$/];
+var CONF_TOGGLE = [/^(igmp|mld)\s+(on|off)$/, /^(poe port [1-8]) (on|off)$/, /^(dot1x)\s+(on|off)$/, /^(led (?:panel|ports))\s+(on|off)$/, /^(dhcpd|dhcp snooping)\s+(on|off)$/, /^(syslog|telnet)\s+(on|off)$/, /^(ntp)\s+(on|off)$/, /^(stp)\s+(on|off)$/, /^(lldp)\s+(on|off)$/, /^(stp\s+(port\s+\d{1,2}|lag\s+[1-4]))\s+(on|off)$/];
 
 function mergeConf(base, texts) {
     var conf = base.slice();
@@ -5095,6 +5225,11 @@ function mergeConf(base, texts) {
             }
             if ((m = line.match(/^vlan (?!1 )(\d{1,4}) d$/))) {
                 drop(new RegExp("^vlan " + m[1] + "( |$)"));
+                drop(new RegExp("^igmp router " + m[1] + " "));
+                return;
+            }
+            if ((m = line.match(/^igmp router (\d{1,4}) delete$/))) {
+                drop(new RegExp("^igmp router " + m[1] + " "));
                 return;
             }
             if ((m = line.match(/^lag (\d) d$/))) {
@@ -5221,11 +5356,12 @@ function mergeConf(base, texts) {
     var dhcpd = conf.filter(function(c) { return /^dhcpd (pool|settings|on|off)\b/.test(c); });
     dhcpd = dhcpd.filter(function(c) { return !/^dhcpd (on|off)$/.test(c); })
         .concat(dhcpd.filter(function(c) { return /^dhcpd (on|off)$/.test(c); }));
+    var igmpRouters = conf.filter(function(c) { return /^igmp router /.test(c); });
     return conf.filter(function(c) {
-        return !/^dhcpd (pool|settings|on|off)\b/.test(c);
+        return !/^(dhcpd (pool|settings|on|off)\b|igmp router )/.test(c);
     }).map(function(c) {
         return /^acl \d{1,2} /.test(c) ? rules[k++] : c
-    }).concat(dhcpd);
+    }).concat(dhcpd, igmpRouters);
 }
 
 function writeConfig(txt, title, fromLog, detail) {

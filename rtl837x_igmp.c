@@ -25,8 +25,8 @@ __xdata uint8_t mld_enabled;
 #include "uip.h"
 #include "uip_arp.h"
 
-#pragma codeseg BANK3
-#pragma constseg BANK3
+#pragma codeseg BANK5
+#pragma constseg BANK5
 
 extern __xdata uint8_t cpuPort;
 extern __xdata uint8_t sfr_data[4];
@@ -48,6 +48,53 @@ static __xdata uint8_t igmp_report;
 static __xdata uint16_t igmp_rports;
 static __xdata uint16_t igmp_vid;
 static __xdata uint16_t igmp_vmask;
+static __xdata uint16_t mld_router_ports;
+
+static __xdata struct {
+	uint16_t vid;
+	uint16_t ports;
+} static_routers[16];
+
+uint8_t igmp_static_router_set(uint16_t vid, uint16_t ports) __banked
+{
+	__xdata uint8_t free_slot = sizeof(static_routers) / sizeof(static_routers[0]);
+	for (__xdata uint8_t i = 0; i < sizeof(static_routers) / sizeof(static_routers[0]); i++) {
+		if (static_routers[i].vid == vid) {
+			free_slot = i;
+			break;
+		}
+		if (!static_routers[i].vid && free_slot > i)
+			free_slot = i;
+	}
+	if (!ports && free_slot == sizeof(static_routers) / sizeof(static_routers[0]))
+		return 1;
+	if (free_slot == sizeof(static_routers) / sizeof(static_routers[0]))
+		return 0;
+	static_routers[free_slot].vid = ports ? vid : 0;
+	static_routers[free_slot].ports = ports;
+	return 1;
+}
+
+static void print_router_ports(uint16_t ports)
+{
+	for (__xdata uint8_t port = MACHINE_MIN_PORT; port <= MACHINE_MAX_PORT; port++) {
+		if (ports & PORT_BIT(port)) {
+			write_char(' ');
+			itoa_short(machine.log_to_phys_port[port]);
+		}
+	}
+	write_char('\n');
+}
+
+void igmp_static_router_show(void) __banked
+{
+	for (__xdata uint8_t i = 0; i < sizeof(static_routers) / sizeof(static_routers[0]); i++) {
+		if (!static_routers[i].vid)
+			continue;
+		itoa_short(static_routers[i].vid);
+		print_router_ports(static_routers[i].ports);
+	}
+}
 
 #ifdef IPMC_USES_L3MC
 struct ipmc_table_entry {
@@ -155,6 +202,27 @@ void igmp_setup(void) __banked
 	multicast_port_config();
 }
 
+static void mld_router_update(void)
+{
+	__xdata uint16_t ports = mld_enabled ? mld_router_ports : 0;
+	reg_read_m(RTL837X_IGMP_ROUTER_PORT);
+	sfr_data[2] = (sfr_data[2] & 0xfc) | (ports >> 8);
+	sfr_data[3] = ports;
+	reg_write_m(RTL837X_IGMP_ROUTER_PORT);
+}
+
+void mld_router_set(uint16_t ports) __banked
+{
+	mld_router_ports = ports;
+	mld_router_update();
+}
+
+void mld_router_show(void) __banked
+{
+	print_string("ports");
+	print_router_ports(mld_router_ports);
+}
+
 void mld_set(uint8_t enabled) __banked
 {
 	if (mld_enabled == enabled)
@@ -168,6 +236,7 @@ void mld_set(uint8_t enabled) __banked
 		sfr_data[0] = (sfr_data[0] & 0xfc) | (ports >> 8);
 		sfr_data[1] = ports;
 		reg_write_m(RTL837X_IGMP_ROUTER_PORT);
+		mld_router_update();
 
 		/* The RTL8373 SDK routes ASIC-handled reports to multicast routers. */
 		reg_read_m(RTL837X_IGMP_CTRL);
@@ -177,6 +246,7 @@ void mld_set(uint8_t enabled) __banked
 		reg_bit_set(RTL837X_IGMP_CTRL, IGMP_MLD_ENABLE);
 	} else {
 		reg_bit_clear(RTL837X_IGMP_CTRL, IGMP_MLD_ENABLE);
+		mld_router_update();
 		igmp_filter();
 	}
 }
@@ -193,19 +263,6 @@ void igmp_enable(void) __banked
 	igmp_filter();
 
 	multicast_port_config();
-}
-
-
-/*
- * Configures the IGMP static router port(s) that will receive all IGMP
- * Report and Leave messages
- */
-void igmp_router_port_set(uint16_t pmask) __banked
-{
-	print_string("igmp_router_port_set: "); print_short(pmask); print_string(", currently set to:\n");
-	reg_read_m(RTL837X_IGMP_ROUTER_PORT);
-	print_sfr_data(); write_char('\n');
-	REG_WRITE(RTL837X_IGMP_ROUTER_PORT, sfr_data[0], sfr_data[1], pmask >> 8, pmask & 0xff);
 }
 
 
@@ -475,8 +532,17 @@ static void igmp_forward(void)
 		igmp_rports &= link;
 		igmp_filter();
 	}
-	if (igmp_report && (igmp_rports & igmp_vmask))
-		pmask &= igmp_rports;
+	if (igmp_report) {
+		__xdata uint16_t routers = igmp_rports;
+		for (i = 0; i < sizeof(static_routers) / sizeof(static_routers[0]); i++) {
+			if (static_routers[i].vid == igmp_vid) {
+				routers |= static_routers[i].ports;
+				break;
+			}
+		}
+		if (routers & igmp_vmask)
+			pmask &= routers;
+	}
 	for (lag = 0; lag < 4; lag++) {
 		m = port_lag_members_get(lag);
 		i = m & pmask;

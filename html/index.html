@@ -573,6 +573,18 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
         <button class="ctl pri" id="igmp-apply" data-i18n="c_apply" disabled>Apply</button>
         <button class="ctl" id="igmp-refresh" data-i18n="c_refresh">Refresh</button>
       </div>
+      <div class="card" style="margin-top:16px">
+        <h2 data-i18n="igmp_router_ports">Multicast forwarding ports</h2>
+        <p class="small mut" data-i18n="igmp_router_note">Static router ports receive IGMP reports and leave messages for this VLAN when snooping is enabled.</p>
+        <fieldset id="igmp-router-settings" disabled style="border:0;padding:0;min-width:0">
+          <label class="row"><span class="lb">VLAN ID</span><select class="in" id="igmp-router-vlan"></select></label>
+          <fieldset style="border:0;padding:0;margin:8px 0"><legend data-i18n="igmp_router_static">Static forwarding ports</legend><div class="acl-picks" id="igmp-router-picks"></div></fieldset>
+          <button class="ctl pri" id="igmp-router-apply" data-i18n="c_apply" disabled>Apply</button>
+          <div class="scrollx"><table class="t" id="igmp-router-table">
+            <thead><tr><th>VLAN ID</th><th data-i18n="igmp_router_static">Static forwarding ports</th><th></th></tr></thead><tbody></tbody>
+          </table></div>
+        </fieldset>
+      </div>
     </section>
 
     <section class="tab" id="tab-mld">
@@ -582,6 +594,15 @@ button.danger{background:var(--bad);color:#fff;border-color:transparent}
         <p class="small mut" data-i18n="mld_note">MLDv1 uses hardware snooping. MLDv2 reports and unknown IPv6 multicast are flooded.</p>
         <button class="ctl pri" id="mld-apply" data-i18n="c_apply" disabled>Apply</button>
         <button class="ctl" id="mld-refresh" data-i18n="c_refresh">Refresh</button>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2 data-i18n="igmp_router_ports">Multicast forwarding ports</h2>
+        <p class="small mut" data-i18n="mld_router_note">Static router ports apply switch-wide to MLDv1 hardware snooping. Clear all selections to remove the static ports.</p>
+        <fieldset id="mld-router-settings" disabled style="border:0;padding:0;min-width:0">
+          <legend data-i18n="igmp_router_static">Static forwarding ports</legend>
+          <div class="acl-picks" id="mld-router-picks" style="margin:8px 0"></div>
+          <button class="ctl pri" id="mld-router-apply" data-i18n="c_apply" disabled>Apply</button>
+        </fieldset>
       </div>
     </section>
 

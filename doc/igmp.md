@@ -84,8 +84,12 @@ well; groups learned while IGMP was on stay in the table, but are no longer look
 `igmp_enable()`starts IGMP which cause IGMP packets to be handled by the CPU and forwarding
 of IP-MC packets to be limited to only subscribed ports.
 
-`igmp_router_port_set()` writes a router port mask into the ASIC; nothing calls it yet. The
-querier ports learned from queries are kept by the handler and used for forwarding by the CPU.
+`igmp router <vid> <port>...` sets static router ports for IGMP reports and leaves on
+one VLAN. The CPU combines these with learned querier ports and checks VLAN membership
+before forwarding. Use `igmp router <vid> delete` to remove that VLAN's setting.
+`mld router <port>...` sets the switch-wide static router mask used by the MLDv1
+hardware path. Use `mld router off` to clear it. Both settings are available on their
+respective Web pages and can be saved to Flash.
 
 `igmp_packet_handler()` implements handling of trapped IGMP packets by the CPU. It is called
 for frames to 01:00:5e:xx:xx:xx and returns 0 when the frame is not a trapped IGMP packet,

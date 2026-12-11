@@ -23,6 +23,7 @@ static int verbose = 0;
 void print_string(const char *s) { if (verbose) fputs(s, stdout); }
 void print_byte(uint8_t b) { if (verbose) printf("%02x", b); }
 void print_short(uint16_t v) { if (verbose) printf("%04x", v); }
+void itoa_short(uint16_t v) { if (verbose) printf("%u", v); }
 void write_char(char c) { if (verbose) putchar(c); }
 void print_sfr_data(void) { }
 
@@ -30,8 +31,18 @@ static int tbl_writes;
 static uint8_t cap_b[4], cap_c[4];
 static uint32_t lm_act, ipv6_lm_act, protocol_actions;
 static uint8_t mld_engine;
-void reg_read_m(uint16_t reg) { (void)reg; memset(sfr_data, 0, sizeof(sfr_data)); }
-void reg_write_m(uint16_t reg) { (void)reg; }
+static uint8_t router_register[4];
+void reg_read_m(uint16_t reg)
+{
+	memset(sfr_data, 0, sizeof(sfr_data));
+	if (reg == RTL837X_IGMP_ROUTER_PORT)
+		memcpy(sfr_data, router_register, sizeof(sfr_data));
+}
+void reg_write_m(uint16_t reg)
+{
+	if (reg == RTL837X_IGMP_ROUTER_PORT)
+		memcpy(router_register, sfr_data, sizeof(sfr_data));
+}
 void reg_write(uint16_t reg)
 {
 	if (reg == RTL837X_TBL_CTRL)
@@ -449,6 +460,17 @@ int main(int argc, char **argv)
 	tbl_writes = 0;
 	CHECK(igmp_packet_handler() == 1 && tbl_writes > 0 && ((struct wire_out *)&uip_buf[RTL_FRAME_DESC_SIZE])->rtl_tag.pmask
 	      == HTONS((PMASK_9 & ~PORT_BIT(2))), "no router port known: report learned and flooded");
+	CHECK(igmp_static_router_set(30, PORT_BIT(5)), "set a static router for VLAN 30");
+	build_tagged(4, 30, grp, IGMP_V2_REPORT, grp);
+	CHECK(igmp_packet_handler() == 1 && ((struct wire_out *)&uip_buf[RTL_FRAME_DESC_SIZE])->rtl_tag.pmask
+	      == HTONS(PORT_BIT(5)), "report sent to the static router");
+	build_tagged(4, 1, grp, IGMP_V2_REPORT, grp);
+	CHECK(igmp_packet_handler() == 1 && ((struct wire_out *)&uip_buf[RTL_FRAME_DESC_SIZE])->rtl_tag.pmask
+	      == HTONS(PMASK_9 & ~PORT_BIT(4)), "static router does not affect another VLAN");
+	CHECK(igmp_static_router_set(30, 0), "delete the static router");
+	build_tagged(4, 30, grp, IGMP_V2_REPORT, grp);
+	CHECK(igmp_packet_handler() == 1 && ((struct wire_out *)&uip_buf[RTL_FRAME_DESC_SIZE])->rtl_tag.pmask
+	      == HTONS(PMASK_9 & ~(PORT_BIT(2) | PORT_BIT(4))), "deleting the static router restores flooding");
 	build(6, all_hosts, IGMP_QUERY, none);
 	memset(&uip_buf[offsetof(struct wire_in, ip) + 12], 0, 4);
 	CHECK(igmp_packet_handler() == 1, "query from 0.0.0.0: handled");
@@ -553,10 +575,15 @@ int main(int argc, char **argv)
 	igmp_setup();
 	CHECK(protocol_actions == (IGMP_FLOOD | MLD_V1_FLOOD | MLD_V2_FLOOD) && lut == 0,
 	      "IGMP and both MLD versions flood by default");
+	mld_router_set(PORT_BIT(8));
+	CHECK(!router_register[2] && !router_register[3], "MLD static ports are inactive while MLD is off");
 	mld_set(1);
 	CHECK(protocol_actions == (IGMP_FLOOD | MLD_V2_FLOOD) && mld_engine && lut == 1 &&
 	      lm_act == LOOKUP_MISS_FLOOD && ipv6_lm_act == LOOKUP_MISS_FLOOD,
 	      "MLD alone enables the v1 ASIC path with unknown IPv6 flooding");
+	CHECK(((router_register[2] << 8) | router_register[3]) == PORT_BIT(8) &&
+	      ((router_register[0] << 8) | router_register[1]) == PMASK_9,
+	      "MLD applies static ports without clearing dynamic learning");
 	igmp_enable();
 	CHECK(protocol_actions == (IGMP_TRAP | MLD_V2_FLOOD) && mld_engine && lut == 1,
 	      "enabling IGMP preserves the MLD path");
@@ -567,6 +594,7 @@ int main(int argc, char **argv)
 	build(6, all_hosts, IGMP_QUERY, none);
 	igmp_packet_handler();
 	mld_set(0);
+	CHECK(!router_register[2] && !router_register[3], "disabling MLD clears hardware static ports");
 	CHECK(protocol_actions == (IGMP_TRAP | MLD_V1_FLOOD | MLD_V2_FLOOD) && !mld_engine &&
 	      lut == 1 && lm_act == LOOKUP_MISS_DROP_9,
 	      "disabling MLD preserves an active IPv4 querier and lookup");
