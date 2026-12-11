@@ -32,55 +32,7 @@ var ACL_LABELS = {
         acl_default_drop: "Drop on selected ingress ports",
         acl_default_note:
             "Any matching rule allows traffic through the default policy. Allow management traffic before dropping unmatched traffic on your management port.",
-        acl_meters: "Meters",
-        acl_meter: "Meter",
-        acl_rate: "Rate",
-        acl_units: "Units",
-        acl_burst: "Burst",
-        acl_ifg: "Include IFG",
-        acl_pps: "packets/s",
-        acl_meter_note:
-            "Rate 0–16777215; burst 0–268435455 bytes (kbps) or packets (pps). A zero burst passes nothing. IFG includes preamble and inter-frame gap.",
-        acl_selectors: "Field selectors",
         acl_selector: "Selector",
-        acl_format: "Format",
-        acl_offset: "Byte offset",
-        acl_field_note:
-            "Select 16 bits at a byte offset (0–255) into the selected header or payload.",
-        acl_format_off: "Off",
-        acl_format_raw: "Frame after VLAN tags",
-        acl_format_llc: "LLC header",
-        acl_format_ipv4: "IPv4 header",
-        acl_format_arp: "ARP header",
-        acl_format_ipv6: "IPv6 header",
-        acl_format_ip: "IP payload (L4 header)",
-        acl_format_l4: "TCP/UDP payload",
-        acl_counters: "Counters",
-        acl_counter: "Counter",
-        acl_counter_mode: "Mode",
-        acl_width: "Width (bits)",
-        acl_pair: "Counter pair",
-        acl_bytes: "Bytes",
-        acl_packets: "Packets",
-        acl_reset: "Reset all counters",
-        acl_counter_note:
-            "Mode and width apply to each adjacent pair. 64 bit mode combines both counters.",
-        acl_gpio: "ACL GPIO",
-        acl_gpio_note:
-            "Taking over GPIO 52, 53, 54 or 30 removes its board function. Check the board wiring before enabling a pin.",
-        acl_pin_0: "Pin 0 (GPIO 52)",
-        acl_pin_1: "Pin 1 (GPIO 53)",
-        acl_pin_2: "Pin 2 (GPIO 54)",
-        acl_pin_3: "Pin 3 (GPIO 30)",
-        acl_polarity: "Polarity",
-        acl_high: "High",
-        acl_low: "Low",
-        acl_status: "Hardware status",
-        acl_hit: "Hit indicators (hex)",
-        acl_exceeded: "Meters exceeded",
-        acl_none: "None",
-        acl_status_note:
-            "Meter exceeded flags remain set until cleared by the CLI.",
         acl_empty: "No ACL rules configured.",
         acl_all_ports: "All ports",
         acl_any: "Any frame",
@@ -92,8 +44,6 @@ var ACL_LABELS = {
         acl_immediate:
             "The rule takes effect immediately; following AND entries remain joined to it.",
         acl_default_q: "Apply the default ACL policy?",
-        acl_gpio_q: "Apply ACL GPIO settings?",
-        acl_reset_q: "Reset all ACL counters?",
         acl_invalid:
             "Enter a valid value within the field’s range. Hexadecimal values omit 0x; ranges use a hyphen.",
         acl_ports_err: "Select at least one valid front panel port.",
@@ -198,53 +148,7 @@ var ACL_LABELS = {
         acl_default_permit: "所有端口允许",
         acl_default_drop: "在所选入端口丢弃",
         acl_default_note: "在管理端口丢弃未匹配流量前，请先允许管理流量。",
-        acl_meters: "流量计量器",
-        acl_meter: "计量器",
-        acl_rate: "速率",
-        acl_units: "单位",
-        acl_burst: "突发量",
-        acl_ifg: "计入帧间开销",
-        acl_pps: "包/秒",
-        acl_meter_note:
-            "突发量以字节或包计，取决于速率单位。突发量为零时不放行。",
-        acl_selectors: "自定义字段选择器",
         acl_selector: "选择器",
-        acl_format: "格式",
-        acl_offset: "字节偏移",
-        acl_field_note: "从选中的包头或载荷偏移处提取 16 位。",
-        acl_format_off: "关闭",
-        acl_format_raw: "VLAN 标签后的帧",
-        acl_format_llc: "LLC 头",
-        acl_format_ipv4: "IPv4 头",
-        acl_format_arp: "ARP 头",
-        acl_format_ipv6: "IPv6 头",
-        acl_format_ip: "IP 载荷",
-        acl_format_l4: "TCP/UDP 载荷",
-        acl_counters: "计数器",
-        acl_counter: "计数器",
-        acl_counter_mode: "计数模式",
-        acl_width: "位宽",
-        acl_pair: "计数器对",
-        acl_bytes: "字节",
-        acl_packets: "包",
-        acl_reset: "清零所有计数器",
-        acl_counter_note:
-            "计数模式与位宽按相邻两项配置，64 位模式合并一对计数器。",
-        acl_gpio: "ACL GPIO",
-        acl_gpio_note:
-            "启用 ACL GPIO 会接管该引脚的板级功能。请先确认板型接线。",
-        acl_pin_0: "引脚 0（GPIO 52）",
-        acl_pin_1: "引脚 1（GPIO 53）",
-        acl_pin_2: "引脚 2（GPIO 54）",
-        acl_pin_3: "引脚 3（GPIO 30）",
-        acl_polarity: "极性",
-        acl_high: "高",
-        acl_low: "低",
-        acl_status: "硬件状态",
-        acl_hit: "命中标志（十六进制）",
-        acl_exceeded: "超限的计量器",
-        acl_none: "无",
-        acl_status_note: "超限标志会保留到 CLI 清除时。",
         acl_empty: "尚未配置 ACL 规则。",
         acl_all_ports: "所有端口",
         acl_any: "任意帧",
@@ -254,8 +158,6 @@ var ACL_LABELS = {
         acl_replace_q: "替换 ACL 规则 {n}？",
         acl_immediate: "规则立即生效，后续 AND 条目仍与此规则连接。",
         acl_default_q: "应用 ACL 默认策略？",
-        acl_gpio_q: "应用 ACL GPIO 设置？",
-        acl_reset_q: "清零所有 ACL 计数器？",
         acl_invalid:
             "请输入有效范围内的值。十六进制省略 0x，范围用连字符表示。",
         acl_ports_err: "请选择至少一个有效的面板端口。",
@@ -796,10 +698,7 @@ function setupAcl() {
         rules: [],
         models: [],
         ranges: [],
-        meters: [],
-        fields: [],
         global: null,
-        counters: [],
         loaded: false,
         busy: false,
     };
@@ -809,11 +708,6 @@ function setupAcl() {
             el.appendChild(h("option", { value: o[0], text: o[1] }));
         });
         return el;
-    }
-    function aclNumbers(n, start) {
-        var r = [];
-        for (var i = start || 0; i < n; i++) r.push([i, String(i)]);
-        return r;
     }
     function aclPicks(el, selected) {
         el.innerHTML = "";
@@ -1157,29 +1051,11 @@ function setupAcl() {
                 throw e;
             });
     }
-    function aclMeterLoad(n) {
-        return getJSON("/aclmeter.json?idx=" + n).then(function (data) {
-            data.meters.forEach(function (m) {
-                S.acl.meters[m.n] = m;
-            });
-            $("acl-meter-id").dispatchEvent(new Event("change"));
-        });
-    }
-    function aclFieldLoad() {
-        return getJSON("/aclfield.json").then(function (data) {
-            S.acl.fields = data;
-            $("acl-field-id").dispatchEvent(new Event("change"));
-        });
-    }
     function aclGlobalLoad() {
         return getJSON("/acl.json").then(function (data) {
             S.acl.global = data;
             aclRenderGlobals();
-            if (S.acl.counters.length === 32) aclRenderCounters();
         });
-    }
-    function aclCounterSettingsLoad() {
-        return Promise.all([aclGlobalLoad(), aclCounterLoad()]);
     }
     function aclLoad() {
         if (S.acl.busy) return Promise.resolve();
@@ -1195,22 +1071,13 @@ function setupAcl() {
                     return getJSON("/aclrange.json?kind=" + k);
                 })
             ),
-            aclPaged("/aclmeter.json", "meters", 0),
-            getJSON("/aclfield.json"),
-            getJSON("/aclcounter.json"),
         ])
             .then(function (r) {
                 S.acl.global = r[0];
                 S.acl.rules = r[1];
                 S.acl.ranges = r[2];
-                S.acl.meters = r[3];
-                S.acl.fields = r[4];
-                S.acl.counters = r[5];
                 aclRenderRules();
                 aclRenderGlobals();
-                aclRenderCounters();
-                $("acl-meter-id").dispatchEvent(new Event("change"));
-                $("acl-field-id").dispatchEvent(new Event("change"));
                 if (!S.acl.loaded) {
                     aclNew();
                     S.acl.loaded = true;
@@ -1237,312 +1104,9 @@ function setupAcl() {
         $("acl-default").value = drop.length ? "drop" : "permit";
         aclPicks($("acl-default-ports"), drop);
         aclDefaultMode();
-        $("acl-pair-id").dispatchEvent(new Event("change"));
-        for (var i = 0; i < 4; i++)
-            $("acl-gpio-" + i).checked = !!(g.gpio & (1 << i));
-        $("acl-polarity").value = g.polarity ? "high" : "low";
-        var exceeded = [];
-        g.exceeded.forEach(function (word, i) {
-            var v = parseInt(word, 16);
-            for (var b = 0; b < 32; b++)
-                if (v & (1 << b)) exceeded.push(i * 32 + b);
-        });
-        $("acl-status").textContent =
-            t("acl_hit") +
-            ": " +
-            g.hit.join(" ") +
-            "\n" +
-            t("acl_exceeded") +
-            ": " +
-            (exceeded.length ? exceeded.join(", ") : t("acl_none"));
     }
     function aclDefaultMode() {
         $("acl-default-ports").hidden = $("acl-default").value === "permit";
-    }
-    function aclRenderCounters() {
-        var body = $("acl-counters").tBodies[0];
-        body.innerHTML = "";
-        var g = S.acl.global;
-        for (var i = 0; i < 32; i++) {
-            var wide = !!(g.counterWidth & (1 << (i >>> 1))),
-                bytes = !!(g.counterMode & (1 << (i >>> 1))),
-                value = BigInt("0x" + S.acl.counters[i]);
-            if (wide) value |= BigInt("0x" + S.acl.counters[i + 1]) << 32n;
-            var row = h("tr");
-            [
-                wide ? i + "–" + (i + 1) : String(i),
-                t(bytes ? "acl_bytes" : "acl_packets"),
-                wide ? "64" : "32",
-                value.toString(),
-            ].forEach(function (v, j) {
-                row.appendChild(
-                    h("td", { class: j === 3 ? "num mono" : "", text: v })
-                );
-            });
-            body.appendChild(row);
-            if (wide) i++;
-        }
-    }
-    function aclCounterLoad() {
-        return getJSON("/aclcounter.json").then(function (data) {
-            S.acl.counters = data;
-            aclRenderCounters();
-        });
-    }
-    function aclSettings() {
-        aclPicks($("acl-ports"));
-        aclPicks($("acl-default-ports"));
-        var meter = $("acl-meter-form"),
-            field = $("acl-field-form"),
-            counter = $("acl-counter-form"),
-            gpio = $("acl-gpio-form");
-        function label(parent, key, control) {
-            parent.appendChild(
-                h("label", { class: "row" }, [
-                    h("span", { class: "lb", text: t(key) }),
-                    control,
-                ])
-            );
-            return control;
-        }
-        label(meter, "acl_meter", aclSelect("acl-meter-id", aclNumbers(64)));
-        label(
-            meter,
-            "acl_rate",
-            h("input", {
-                class: "in",
-                id: "acl-rate",
-                type: "number",
-                min: 0,
-                max: 16777215,
-            })
-        );
-        label(
-            meter,
-            "acl_units",
-            aclSelect("acl-units", [
-                ["kbps", "kbit/s"],
-                ["pps", t("acl_pps")],
-            ])
-        );
-        label(
-            meter,
-            "acl_burst",
-            h("input", {
-                class: "in",
-                id: "acl-burst",
-                type: "number",
-                min: 0,
-                max: 268435455,
-            })
-        );
-        label(
-            meter,
-            "acl_ifg",
-            h("input", { id: "acl-ifg", type: "checkbox" })
-        );
-        meter.appendChild(
-            h("button", {
-                class: "ctl pri",
-                text: t("c_apply"),
-                onclick: function () {
-                    try {
-                        var n = aclInt($("acl-meter-id").value, 63),
-                            rate = aclInt($("acl-rate").value, 16777215),
-                            burst = aclInt($("acl-burst").value, 268435455);
-                        aclRun(
-                            "acl meter " +
-                                n +
-                                " " +
-                                rate +
-                                " " +
-                                $("acl-units").value +
-                                " " +
-                                burst +
-                                ($("acl-ifg").checked ? " ifg" : ""),
-                            function () {
-                                return aclMeterLoad(n);
-                            }
-                        );
-                    } catch (e) {
-                        $("acl-error").textContent = e.message;
-                    }
-                },
-            })
-        );
-        $("acl-meter-id").addEventListener("change", function () {
-            var m = S.acl.meters[+this.value];
-            if (!m) return;
-            $("acl-rate").value = m.rate;
-            $("acl-burst").value = m.burst;
-            $("acl-units").value = m.pps ? "pps" : "kbps";
-            $("acl-ifg").checked = !!m.ifg;
-        });
-        label(field, "acl_selector", aclSelect("acl-field-id", aclNumbers(16)));
-        label(
-            field,
-            "acl_format",
-            aclSelect(
-                "acl-format",
-                ["off", "raw", "llc", "ipv4", "arp", "ipv6", "ip", "l4"].map(
-                    function (k) {
-                        return [k, t("acl_format_" + k)];
-                    }
-                )
-            )
-        );
-        label(
-            field,
-            "acl_offset",
-            h("input", {
-                class: "in",
-                id: "acl-offset",
-                type: "number",
-                min: 0,
-                max: 255,
-            })
-        );
-        field.appendChild(
-            h("button", {
-                class: "ctl pri",
-                text: t("c_apply"),
-                onclick: function () {
-                    try {
-                        var n = aclInt($("acl-field-id").value, 15),
-                            offset = aclInt($("acl-offset").value, 255);
-                        aclRun(
-                            "acl field " +
-                                n +
-                                " " +
-                                $("acl-format").value +
-                                " " +
-                                offset,
-                            aclFieldLoad
-                        );
-                    } catch (e) {
-                        $("acl-error").textContent = e.message;
-                    }
-                },
-            })
-        );
-        $("acl-field-id").addEventListener("change", function () {
-            var f = S.acl.fields[+this.value];
-            if (!f) return;
-            $("acl-format").value = [
-                "off",
-                "raw",
-                "llc",
-                "ipv4",
-                "arp",
-                "ipv6",
-                "ip",
-                "l4",
-            ][f.format];
-            $("acl-offset").value = f.offset;
-        });
-        label(
-            counter,
-            "acl_pair",
-            aclSelect(
-                "acl-pair-id",
-                aclNumbers(16).map(function (o) {
-                    return [o[0] * 2, o[0] * 2 + "–" + (o[0] * 2 + 1)];
-                })
-            )
-        );
-        label(
-            counter,
-            "acl_counter_mode",
-            aclSelect("acl-counter-mode", [
-                ["packets", t("acl_packets")],
-                ["bytes", t("acl_bytes")],
-            ])
-        );
-        label(
-            counter,
-            "acl_width",
-            aclSelect("acl-counter-width", [
-                ["32", "32"],
-                ["64", "64"],
-            ])
-        );
-        counter.appendChild(
-            h("button", {
-                class: "ctl pri",
-                text: t("c_apply"),
-                onclick: function () {
-                    var n = $("acl-pair-id").value;
-                    aclRun(
-                        [
-                            "acl counter " +
-                                n +
-                                " mode " +
-                                $("acl-counter-mode").value,
-                            "acl counter " +
-                                n +
-                                " width " +
-                                $("acl-counter-width").value,
-                        ],
-                        aclCounterSettingsLoad
-                    );
-                },
-            })
-        );
-        $("acl-pair-id").addEventListener("change", function () {
-            var g = S.acl.global;
-            if (!g) return;
-            var bit = 1 << (+this.value >>> 1);
-            $("acl-counter-mode").value =
-                g.counterMode & bit ? "bytes" : "packets";
-            $("acl-counter-width").value = g.counterWidth & bit ? "64" : "32";
-        });
-        [52, 53, 54, 30].forEach(function (pin, i) {
-            label(
-                gpio,
-                "acl_pin_" + i,
-                h("input", {
-                    type: "checkbox",
-                    id: "acl-gpio-" + i,
-                    title: "GPIO " + pin,
-                })
-            );
-        });
-        label(
-            gpio,
-            "acl_polarity",
-            aclSelect("acl-polarity", [
-                ["high", t("acl_high")],
-                ["low", t("acl_low")],
-            ])
-        );
-        gpio.appendChild(
-            h("button", {
-                class: "ctl pri",
-                text: t("c_apply"),
-                onclick: function () {
-                    confirmModal(
-                        t("acl_gpio_q"),
-                        t("acl_gpio_note"),
-                        function () {
-                            var cmds = [];
-                            for (var i = 0; i < 4; i++)
-                                cmds.push(
-                                    "acl gpio " +
-                                        i +
-                                        " " +
-                                        ($("acl-gpio-" + i).checked
-                                            ? "on"
-                                            : "off")
-                                );
-                            cmds.push(
-                                "acl gpio polarity " + $("acl-polarity").value
-                            );
-                            aclRun(cmds, aclGlobalLoad);
-                        }
-                    );
-                },
-            })
-        );
     }
     $("acl-add-match").addEventListener("click", function () {
         aclAddRow(false);
@@ -1607,22 +1171,12 @@ function setupAcl() {
             $("acl-error").textContent = e.message;
         }
     });
-    $("acl-counter-refresh").addEventListener("click", function () {
-        aclCounterLoad().catch(function (e) {
-            $("acl-error").textContent = e.message;
-        });
-    });
-    $("acl-counter-reset").addEventListener("click", function () {
-        confirmModal(t("acl_reset_q"), "", function () {
-            aclRun("acl counter reset", aclCounterLoad);
-        });
-    });
     var aclBuilt = false;
     tabHooks.acl = {
         enter: function () {
             needPorts(function () {
                 if (!aclBuilt) {
-                    aclSettings();
+                    aclPicks($("acl-ports"));
                     aclBuilt = true;
                 }
                 aclLoad();
