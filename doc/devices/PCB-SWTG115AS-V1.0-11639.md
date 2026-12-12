@@ -23,6 +23,12 @@ encodings can occur on these copper ports. This register state
 make MACHINE=ZX_SWTG015AS CI=1
 ```
 
+The upstream target `HORACO_ZX_SWTG015AS` selects the same board profile.
+
+### PCB photo
+
+<img src="photos/PCB-SWTG115AS-V1.0-11639/top.jpg" width="600" />
+
 The 512 KiB image requires a larger flash chip than the factory 256 KiB
 ZD25WD20J. The switch reported in the issue uses a 16 MiB replacement.
 The SFP+ link speed shown by the switch describes the switch-to-module
