@@ -19,10 +19,15 @@ extern __xdata struct machine_runtime machine_detected;
 /*
  * Configure the PHY-Side of the SDS-SDS link between SoC and PHY
  */
-void static sds_init(void)
+static void sds_phy_init(void)
 {
 	phy_read(0, PHY_MMD30, 0xd);
 	uint16_t pval = SFR_DATA_U16;
+#ifdef BOARD_S25G2106FP_V1_1
+	// MAC0 has no PHY on this PCB. An unanswered read is not a trim value.
+	if (pval == 0xffff)
+		return;
+#endif
 
 	// PHY Initialization:
 	REG_WRITE(0x2f8, 0, 0, pval >> 8, pval);
@@ -39,6 +44,10 @@ void static sds_init(void)
 
 	phy_read(0, PHY_MMD30, 0xd);
 	pval = SFR_DATA_U16;
+#ifdef BOARD_S25G2106FP_V1_1
+	if (pval == 0xffff)
+		return;
+#endif
 
 	REG_WRITE(0x2f8, 0, 0, pval >> 8, pval);
 
@@ -46,6 +55,11 @@ void static sds_init(void)
 	REG_WRITE(0x2f4, 0, 0, pval >> 8, pval);
 
 	phy_write_mask(0x1, PHY_MMD30, 0xd, pval);
+}
+
+static void sds_init(void)
+{
+	sds_phy_init();
 
 	if (machine_detected.isN) {
 		uint16_t pval;
@@ -87,6 +101,38 @@ void static sds_init(void)
 
 	print_string("\nsds_init done\n");
 }
+
+#ifdef BOARD_S25G2106FP_V1_1
+static void sds0_phy_address(uint8_t address)
+{
+	reg_read_m(RTL837X_REG_SMI_PORT0_5_ADDR);
+	// MAC3's five address bits straddle bytes 1 and 2 of the SFR shadow.
+	sfr_mask_data(1, 0x80, address << 7);
+	sfr_mask_data(2, 0x0f, address >> 1);
+	reg_write_m(RTL837X_REG_SMI_PORT0_5_ADDR);
+}
+
+static bool sds0_find_phy(void)
+{
+	// phy_read takes a logical MAC, so change the on-wire address via MAC3.
+	for (__xdata uint8_t address = 0; address < 32; address++) {
+		sds0_phy_address(address);
+		phy_read(MAC_SDS0, PHY_MMD_PMAPMD, 2);
+		if (SFR_DATA_U16 == 0x001c) {
+			phy_read(MAC_SDS0, PHY_MMD_PMAPMD, 3);
+			if (SFR_DATA_U16 != 0xffff && SFR_DATA_U16 != 0) {
+				print_string("SDS0 PHY address: ");
+				print_byte(address);
+				write_char('\n');
+				return true;
+			}
+		}
+	}
+	sds0_phy_address(machine.sds_settings[0].sds_settings_t.ephy.phy_addr);
+	print_string("SDS0 PHY did not answer MDIO\n");
+	return false;
+}
+#endif
 
 
 void static tm_init(void)
@@ -140,6 +186,10 @@ void rtl837x_init(void) __banked
 						sds_pcs_config(sds, SDS_10G_USXGMII, true);
 						break;
 					case RTL8221B:
+#ifdef BOARD_S25G2106FP_V1_1
+							if (sds == 0 && !sds0_find_phy())
+								break;
+#endif
 						phy_config(mac);	// PHY configuration: External 8221B?
 						// Allways start with SGMII.
 						// Link-change will switch over to SDS_2G5_SGMII when 2.5G-link is needed.
