@@ -945,7 +945,7 @@ void port_lag_members_set(__xdata uint8_t lag, __xdata uint16_t members) __banke
  */
 void port_lag_hash_set(__xdata uint8_t lag, __xdata uint8_t hash_bits) __banked
 {
-	print_string("port_lag_hash_set, lag: "); print_byte(lag); print_string(", hash: "); print_short(hash_bits);
+	print_string("port_lag_hash_set, lag: "); print_byte(lag); print_string(", hash: "); print_byte(hash_bits);
 	write_char('\n');
 	if (lag > 3) {
 		print_string("Link aggregation group out of range\n");
