@@ -206,6 +206,11 @@ struct machine {
 	uint8_t mdi_cfg;
 	// Reapply SDS1 calibration when configuring the SFP module.
 	uint8_t sfp_sds1_recalibrate;
+	// Suppress 2.5GBASE-T EEE advertisement (MMD 7.0x003e bit 0) on the
+	// external PHY port (SDS_EPHY) only. Needed on boards where an external
+	// RTL8221D drops ARP/ICMP frames at 2.5G when 2.5G EEE is active;
+	// 1G/100M EEE and built-in PHY ports stay unchanged.
+	uint8_t eee_no_2g5;
 	struct gpio_exp gpio_exp;
 };
 

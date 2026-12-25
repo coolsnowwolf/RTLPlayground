@@ -4,6 +4,10 @@
 __code const struct machine machine = {
 	MACHINE_COMMON_SETTING,
 	.flash_sio = 1,
+	// 2.5G EEE on the external RTL8221D (port 5) drops ARP/ICMP frames at
+	// 2.5G (link stays up, broadcast traffic passes, but ARP never resolves).
+	// Applies to SDS_EPHY ports only; built-in PHY ports 1-4 are untouched.
+	.eee_no_2g5 = 1,
 	.log_to_phys_port = {NOP, NOP, NOP, 5, 1, 2, 3, 4, NOP},
 	// Panel ports 1/2 (logical 4/5) need swapped MDI pairs; panel ports 3/4
 	// (logical 6/7) are wired straight. Matches the factory firmware value
@@ -54,5 +58,18 @@ __code const struct machine machine = {
  * "leds panel/ports" toggles keep it enabled.
  */
 MACHINE_CUSTOM_INIT(
+	uint16_t pval;
+
 	reg_bit_set(RTL837X_REG_LED_GLB_IO_EN, 6);
+
+	/* The SDS 0 8B/10B receive pair is inverted on this PCB, exactly like
+	 * SDS 1, for which sds_init() already sets the polarity bit. Without it
+	 * a 1G link on the external RTL8221D (panel port 5) reports SIG_OK and
+	 * SYNC_OK but LINK_OK stays 0 and no traffic passes through MAC 3.
+	 * 2.5G uses the 64B/66B polarity bit, which sds_init() sets for SDS 0.
+	 * Verified on hardware: sds 0 page 0x00 reg 0x00 0x1403 -> 0x1603 makes
+	 * sds 0 page 0x01 reg 0x1d go 0xc101 -> 0xc111 and port 5 pass traffic. */
+	sds_read(0, 0, 0);
+	pval = SFR_DATA_U16;
+	sds_write_v(0, 0, 0, pval | 0x200);
 )
