@@ -659,6 +659,17 @@ uint16_t port_isolation_get(uint8_t port) __banked
 }
 
 
+static void eee_write_adv2(__xdata uint8_t port, __xdata uint16_t adv2)
+{
+	/* Only the external PHY port (SDS_EPHY, panel port 5 on TEM2005D)
+	 * drops ARP/ICMP frames with 2.5G EEE active; keep built-in PHY ports
+	 * on the upstream EEE behavior. */
+	if (machine.eee_no_2g5 && port_to_sds_usage(port) == SDS_EPHY)
+		adv2 &= ~PHY_EEE_BIT_2G5;
+	phy_write(port, PHY_MMD_AN, PHY_EEE_ADV2, adv2);
+}
+
+
 void port_eee_enable(__xdata uint8_t port,__xdata uint8_t speed) __banked
 {
 	if (port_to_sds_usage(port) == SDS_SFP) {
@@ -671,7 +682,7 @@ void port_eee_enable(__xdata uint8_t port,__xdata uint8_t speed) __banked
 	// Enable all speeds up to the specified speed
 	if (speed & EEE_100) {
 			print_string("100m\n");
-			phy_write(port, PHY_MMD_AN, PHY_EEE_ADV2, 0);
+			eee_write_adv2(port, 0);
 			// Enable EEE advertisement for 100BASE-T via EEE Advertisement Reg
 			phy_write(port, PHY_MMD_AN, PHY_EEE_ADV, PHY_EEE_BIT_100M);
 			if (!(speed & EEE_NORESET))
@@ -681,7 +692,7 @@ void port_eee_enable(__xdata uint8_t port,__xdata uint8_t speed) __banked
 	if (speed & EEE_1000) {
 			print_string("1g\n");
 			// Disable EEE advertisement for 2.5GBASE-T via EEE Advertisement Reg 2
-			phy_write(port, PHY_MMD_AN, PHY_EEE_ADV2, 0);
+			eee_write_adv2(port, 0);
 			// Enable EEE advertisement for 100/1000BASE-T via EEE Advertisement Reg
 			phy_write(port, PHY_MMD_AN, PHY_EEE_ADV, PHY_EEE_BIT_1G | PHY_EEE_BIT_100M);
 			if (!(speed & EEE_NORESET))
@@ -693,7 +704,7 @@ void port_eee_enable(__xdata uint8_t port,__xdata uint8_t speed) __banked
 			// Enable EEE advertisement for 100/1000BASE-T via EEE Advertisement Reg
 			phy_write(port, PHY_MMD_AN, PHY_EEE_ADV, PHY_EEE_BIT_1G | PHY_EEE_BIT_100M);
 			// Enable EEE advertisement for 2.5GBASE-T via EEE Advertisement Reg 2
-			phy_write(port, PHY_MMD_AN, PHY_EEE_ADV2, PHY_EEE_BIT_2G5);
+			eee_write_adv2(port, PHY_EEE_BIT_2G5);
 			if (!(speed & EEE_NORESET))
 				phy_reset(port);
 			return;
@@ -703,7 +714,7 @@ void port_eee_enable(__xdata uint8_t port,__xdata uint8_t speed) __banked
 			// Enable EEE advertisement for 100/1000BASE-T via EEE Advertisement Reg
 			phy_write(port, PHY_MMD_AN, PHY_EEE_ADV, PHY_EEE_BIT_1G | PHY_EEE_BIT_100M);
 			// Enable EEE advertisement for 2.5GBASE-T via EEE Advertisement Reg 2
-			phy_write(port, PHY_MMD_AN, PHY_EEE_ADV2, PHY_EEE_BIT_2G5 | PHY_EEE_BIT_5G);
+			eee_write_adv2(port, PHY_EEE_BIT_2G5 | PHY_EEE_BIT_5G);
 			if (!(speed & EEE_NORESET))
 				phy_reset(port);
 			return;
@@ -713,7 +724,7 @@ void port_eee_enable(__xdata uint8_t port,__xdata uint8_t speed) __banked
 			// Enable EEE advertisement for 100/1000BASE-T via EEE Advertisement Reg
 			phy_write(port, PHY_MMD_AN, PHY_EEE_ADV, PHY_EEE_BIT_10G | PHY_EEE_BIT_1G | PHY_EEE_BIT_100M);
 			// Enable EEE advertisement for 2.5GBASE-T via EEE Advertisement Reg 2
-			phy_write(port, PHY_MMD_AN, PHY_EEE_ADV2, PHY_EEE_BIT_2G5 | PHY_EEE_BIT_5G);
+			eee_write_adv2(port, PHY_EEE_BIT_2G5 | PHY_EEE_BIT_5G);
 			if (!(speed & EEE_NORESET))
 				phy_reset(port);
 			return;
@@ -934,7 +945,7 @@ void port_lag_members_set(__xdata uint8_t lag, __xdata uint16_t members) __banke
  */
 void port_lag_hash_set(__xdata uint8_t lag, __xdata uint8_t hash_bits) __banked
 {
-	print_string("port_lag_hash_set, lag: "); print_byte(lag); print_string(", hash: "); print_byte(hash_bits);
+	print_string("port_lag_hash_set, lag: "); print_byte(lag); print_string(", hash: "); print_short(hash_bits);
 	write_char('\n');
 	if (lag > 3) {
 		print_string("Link aggregation group out of range\n");
