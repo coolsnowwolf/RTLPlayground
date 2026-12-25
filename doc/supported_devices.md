@@ -53,6 +53,7 @@ The following devices have been tested and are fully working:
 | LIANGUO  | HYWS-SGT0108S   | No      | [2G5F_20G_V1.01](devices/2G5F_20G_V1.01.md)                                           | 0.5M  | 8 + 1 |
 | LIANGUO  | SWTG024AS       | No      | [PCB-SWTG024AS-V2.0-17452](devices/PCB-SWTG024AS-V2.0-17452.md)                       | 0.5M  | 4 + 2 |
 | LIANGUO  | ZX-SWTGW215AS   | Yes     | [PCB-SWTG115AS-V2.0 / PCB-SWTG115AS-V2.1](devices/PCB-SWTG115AS-V2.0-16030.md)        | 2M    | 5 + 1 |
+| LIANGUO  | LG-SG13P-2.5G   | No      | [4P_2.5G_V1.3](devices/4P_2.5G_V1.3.md)                                               | 0.5M  | 4 + 0 |
 | Mercury  | SE106 Pro       | Yes     | [2088501190 (V1.0)](devices/2088501190.md)                                            | 4M    | 4 + 2 |
 | Mercury  | SE106P Pro      | Yes     | [2088501834](devices/MERCURY_SE106P_PRO.md)                                           | 4M    | 5 + 1 |
 | Mercusys | MS108GS-M2      | No      | [2030501262](devices/2030501262.md)                                                   | 2M    | 8 + 0 |
@@ -61,6 +62,7 @@ The following devices have been tested and are fully working:
 | MokerLink| POE-2G080110GS  | No      | [2M-PCB51-ML-V1.1](devices/2M-PCB51-ML-V1.1.md)                                       | 4M    | 8 + 1 |
 | MokerLink| ZX_SWTGW218AS   | Yes     | [PCB-SWTG118AS-V2.0-16029](devices/PCB-SWTG118AS-V2.0-16029.md)                       | 2M    | 8 + 1 |
 | Netcore  | GS9             | No      | [PB-2132](devices/PB-2132.md)                                                         | 4M    | 8 + 1 |
+| Netcore  | GS9             | No      | [PB-2122](devices/PB-2122.md)                                                         | 4M    | 8 + 1 |
 | Nicgiga  | S25-0402-N      | No      | [SR-S25G2206F-N-V1.2](devices/SR-S25G2206F-N-V1.2.md)                                 | 2M    | 4 + 2 |
 | ONT      | ONT-S207CW-62TS-SE | No   | [PCB-SWTG024AS-A-2.0.1](devices/NONAME-20240111.md)                                   | 0.5M  | 4 + 2 |
 | POEPlus  | S604GTP-2SX-SL  | Yes     | [RTL-4GT-2S+ V1.04](devices/RTL-4GT-2S+_V1.04.md)                                     | 2M    | 4 + 2 |

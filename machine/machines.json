@@ -51,6 +51,11 @@
     "pcb": "PB_2132"
   },
   {
+    "machine": "NETCORE_GS9",
+    "friendly_name": "Netcore GS9",
+    "pcb": "PB_2122"
+  },
+  {
     "machine": "GOALAKE_IG204",
     "friendly_name": "Goalake IG204",
     "pcb": "PB_2131"
@@ -287,6 +292,11 @@
     "machine": "LIANGUO_ZX_SWTGW215AS",
     "friendly_name": "Lianguo ZX-SWTGW215AS",
     "pcb": "PCB_SWTG115AS_V2_0_16030"
+  },
+  {
+    "machine": "LIANGUO_LG_SG13P_2_5G",
+    "friendly_name": "Lianguo LG-SG13P-2.5G",
+    "pcb": "4P_2_5G_V1_3"
   },
   {
     "machine": "MERCURY_SE106",
