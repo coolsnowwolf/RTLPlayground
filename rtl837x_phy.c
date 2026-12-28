@@ -202,8 +202,10 @@ void phy_config(uint8_t phy) __banked
 	print_byte(SFR_DATA_8);
 	print_byte(SFR_DATA_0);
 
-#ifdef BOARD_DX_1006N_SDS0_RTL8221B
-	// The DX-1006N RTL8221B on SDS0 skips this reset sequence.
+#ifdef BOARD_S25G2106FP_V1_1
+	// Preserve the running RTL8221B on SDS1.
+	if (phy != MAC_SDS1)
+#elif defined(BOARD_DX_1006N_SDS0_RTL8221B)
 	if (phy != MAC_SDS0)
 #endif
 	{
@@ -509,8 +511,21 @@ void phy_show(uint8_t port) __banked
 
 	// The actual PHY speed is in a Realtek propriatary register
 	print_string("\nLink speed: ");
-	phy_read(port, PHY_MMD31, PHY_MMD31_PHYSR);
-	v = SFR_DATA_U16;
+#ifdef BOARD_S25G2106FP_V1_1
+	if (port == MAC_SDS1) {
+		// SMI2 returns a constant PHYSR. Translate MMD30 status to PHYSR bits.
+		phy_read(port, PHY_MMD30, 0x7582);
+		v = SFR_DATA_U16;
+		if (v == 0xffff || !(v & 0x10))
+			v = 0x630; // Reserved speed code reports Down.
+		else
+			v = ((v & 0x3000) >> 3) | ((v & 3) << 4) | ((v & 4) << 1);
+	} else
+#endif
+	{
+		phy_read(port, PHY_MMD31, PHY_MMD31_PHYSR);
+		v = SFR_DATA_U16;
+	}
 	switch(((v & 0x0600) >> 7) | ((v & 0x0030) >> 4)) {
 	case 0:
 		print_string("10M");

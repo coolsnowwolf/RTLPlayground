@@ -364,6 +364,11 @@ void static serdes_an_patch(uint8_t sds, __xdata enum sds_modes interface) {
 	__code const struct sds_patch_entry *ptr;
 
 	bool isN = machine_detected.isN;
+#ifdef BOARD_S25G2106FP_V1_1
+	// The factory 10G and 2.5G tables match variant B even on non-N silicon.
+	if (interface == SDS_10GBASER || interface == SDS_2G5_SGMII || interface == SDS_2500BASEX)
+		isN = true;
+#endif
 
 	switch (interface) {
 		case SDS_10G_QXGMII:
@@ -440,6 +445,42 @@ void static serdes_mac_patch(uint8_t sds) {
 	print_byte(idx);
 	write_char('\n');
 }
+
+#ifdef BOARD_S25G2106FP_V1_1
+// Factory 10G power-up order and delays (issue #32).
+static const __code struct {
+	uint16_t mask;
+	uint16_t value;
+	uint8_t ticks;
+} frc_steps[] = {
+#define FRC_STEP(field, value, ticks) { SDS_FRC_##field##_ON_MASK | SDS_FRC_##field##_VAL_MASK, (value) * SDS_FRC_##field##_ON_MASK, ticks }
+	FRC_STEP(RX_EN, 3, 10),
+	FRC_STEP(RX_EN, 1, 100),
+	FRC_STEP(PDOWN, 1, 10),
+	FRC_STEP(PDOWN, 3, 100),
+	FRC_STEP(CMU_EN, 3, 10),
+	FRC_STEP(CMU_EN, 1, 10),
+	FRC_STEP(CMU_EN, 1, 10),
+	FRC_STEP(CMU_EN, 3, 100),
+	FRC_STEP(CMU_EN, 0, 10),
+	FRC_STEP(PDOWN, 3, 10),
+	FRC_STEP(PDOWN, 1, 100),
+	FRC_STEP(PDOWN, 0, 10),
+	FRC_STEP(RX_EN, 1, 10),
+	FRC_STEP(RX_EN, 3, 100),
+	FRC_STEP(RX_EN, 0, 100),
+#undef FRC_STEP
+};
+
+static void serdes_on_oem(uint8_t sds)
+{
+	delay(1000); // Five seconds at 200 Hz.
+	for (uint8_t i = 0; i < sizeof(frc_steps) / sizeof(frc_steps[0]); i++) {
+		sds_modify(sds, SDS_PAGE_FRC, SDS_REG_FRC, frc_steps[i].mask, frc_steps[i].value);
+		delay(frc_steps[i].ticks);
+	}
+}
+#endif
 
 void print_sds_mode(enum sds_modes interface) {
 	__code const char * msg;
@@ -522,6 +563,10 @@ void sds_pcs_config(uint8_t sds, __xdata enum sds_modes interface, __xdata bool 
 	// apply patch
     serdes_an_patch(sds, interface);
     serdes_mac_patch(sds);
+#ifdef BOARD_S25G2106FP_V1_1
+	for (uint8_t i = 0; patch_data_phy[i].page != 0xff; i++)
+		sds_write_v(sds, patch_data_phy[i].page, patch_data_phy[i].reg, patch_data_phy[i].value);
+#endif
 
 	// The IK-S3009MT needs its SDS1 calibration reapplied after a mode change.
 	if (sds == 1 && machine.sfp_sds1_recalibrate && machine_detected.isRTL8373) {
@@ -550,9 +595,12 @@ void sds_pcs_config(uint8_t sds, __xdata enum sds_modes interface, __xdata bool 
 			// Set pause_bits
 			sds_modify(sds, SDS_PAGE_CTRL02, SDS_REG_CTRL02_XSG_AN, SDS_CTRL02_XSG_AN_1G_AsymmetricPause_MASK | SDS_CTRL02_XSG_AN_1G_Pause_MASK, SDS_CTRL02_XSG_AN_1G_AsymmetricPause_MASK | SDS_CTRL02_XSG_AN_1G_Pause_MASK);
 		break;
+#ifndef BOARD_S25G2106FP_V1_1
+			// S25G2106FP keeps 1f.0b at the factory value 0x0003.
 		case SDS_10GBASER:
 			sds_modify(sds, SDS_PAGE_CTRL1F, SDS_REG_CTRL1F_10GR_AN, SDS_CTRL1F_10GR_AN_AsymmetricPause_MASK | SDS_CTRL1F_10GR_AN_Pause_MASK, SDS_CTRL1F_10GR_AN_AsymmetricPause_MASK | SDS_CTRL1F_10GR_AN_Pause_MASK);
 			break;
+#endif
 		default:
 			break;
 	}
@@ -579,7 +627,12 @@ void sds_pcs_config(uint8_t sds, __xdata enum sds_modes interface, __xdata bool 
 			break;
 	}
 
-	serdes_on(sds);
+#ifdef BOARD_S25G2106FP_V1_1
+	if (interface == SDS_10GBASER)
+		serdes_on_oem(sds);
+	else
+#endif
+		serdes_on(sds);
 
 	sds_modify(sds, SDS_PAGE_CTRL1F, SDS_REG_CTRL1F_REG00, 0xFFFF, 0xb);
 
@@ -592,8 +645,13 @@ void sds_pcs_config(uint8_t sds, __xdata enum sds_modes interface, __xdata bool 
 	delay(10);
 
 	switch (interface) {
-    	case SDS_10G_USXGMII:
 		case SDS_10GBASER:
+#ifdef BOARD_S25G2106FP_V1_1
+			// Arm the 64b/66b CDR without resetting the OEM sequence.
+			sds_modify(sds, SDS_PAGE_CTRL00, SDS_REG_CTRL00_REG00, BITU16(8), BITU16(8));
+			break;
+#endif
+		case SDS_10G_USXGMII:
 			serdes_reset_r(sds);
 			break;
 		default:
@@ -601,3 +659,85 @@ void sds_pcs_config(uint8_t sds, __xdata enum sds_modes interface, __xdata bool 
 			break;
 	}
 }
+
+#ifdef BOARD_S25G2106FP_V1_1
+// Recover only after two consecutive unhealthy samples.
+static __xdata uint8_t recovery_pending;
+
+static void serdes_recover_poll(uint8_t sds, __xdata enum sds_modes mode)
+{
+	uint16_t val;
+	uint8_t lane = 1 << sds;
+	uint8_t baser = (mode == SDS_10GBASER || mode == SDS_10G_USXGMII);
+
+	sds_read(sds, SDS_PAGE_FRC, SDS_REG_FRC);
+	val = SFR_DATA_U16;
+	if ((val & (SDS_FRC_RX_EN_VAL_MASK | SDS_FRC_RX_EN_ON_MASK)) == SDS_FRC_RX_EN_ON_MASK)
+		goto clear_pending;
+
+	if (baser) {
+		sds_read(sds, 0x1f, 0x15);
+		if ((SFR_DATA_U16 & (BITU16(6) | BITU16(7))) != BITU16(6))
+			goto clear_pending;
+		sds_read(sds, SDS_PAGE_CTRL05, SDS_REG_CTRL05_10GR_STS);
+		val = SFR_DATA_U16;
+		if ((val & (SDS_CTRL05_10GR_STS_SYNC_OK | SDS_CTRL05_10GR_STS_LINK_OK |
+			    SDS_CTRL05_10GR_STS_HI_BER)) ==
+		    (SDS_CTRL05_10GR_STS_SYNC_OK | SDS_CTRL05_10GR_STS_LINK_OK))
+			goto clear_pending;
+	} else {
+		sds_read(sds, SDS_PAGE_CTRL01, SDS_REG_CTRL01_XSG_STS);
+		val = SFR_DATA_U16;
+		if (!(val & SDS_CTRL01_XSG_STS_SIG_OK))
+			goto clear_pending;
+		if ((val & (SDS_CTRL01_XSG_STS_SYNC_OK | SDS_CTRL01_XSG_STS_LINK_OK)) ==
+		    (SDS_CTRL01_XSG_STS_SYNC_OK | SDS_CTRL01_XSG_STS_LINK_OK))
+			goto clear_pending;
+	}
+
+	/* Give transient autonegotiation and hotplug states a second sample. */
+	if (!(recovery_pending & lane)) {
+		recovery_pending |= lane;
+		return;
+	}
+	recovery_pending &= ~lane;
+	if (mode == SDS_10GBASER) {
+		/* 10GBASE-R (SFP+ cage on SDS0) uses the OEM 0x1a chain without
+		 * serdes_reset_r; just re-arm the 64b/66b CDR with page0/reg0 bit8. */
+		sds_modify(sds, SDS_PAGE_CTRL00, SDS_REG_CTRL00_REG00, BITU16(8), BITU16(8));
+	} else if (baser) {
+		serdes_reset_r(sds);
+	} else {
+		serdes_reset_x(sds);
+	}
+	return;
+clear_pending:
+	recovery_pending &= ~lane;
+}
+
+void sds_poll_recovery(void) __banked
+{
+	uint8_t m0, m1, sds, mode;
+
+	reg_read(RTL837X_REG_SDS_MODES);
+	m0 = SFR_DATA_0 & 0x1f;
+	m1 = ((SFR_DATA_8 << 3) | (SFR_DATA_0 >> 5)) & 0x1f;
+	for (sds = 0; sds < 2; sds++) {
+		mode = sds ? m1 : m0;
+		switch (mode) {
+			case SDS_SGMII:
+			case SDS_1000BASEX:
+			case SDS_2G5_SGMII:
+			case SDS_2500BASEX:
+			case SDS_100FX:
+			case SDS_10G_USXGMII:
+			case SDS_10GBASER:
+				serdes_recover_poll(sds, (enum sds_modes)mode);
+				break;
+			default:
+				recovery_pending &= ~(1 << sds);
+				break;
+		}
+	}
+}
+#endif

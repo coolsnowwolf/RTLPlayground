@@ -1246,6 +1246,9 @@ static void handle_tick(void)
 	if (timer_expired(&second)) {
 		timer_reset(&second);
 		second_counter++;
+#ifdef BOARD_S25G2106FP_V1_1
+		sds_poll_recovery();
+#endif
 
 		// Check for button presses once a second
 		handle_button();

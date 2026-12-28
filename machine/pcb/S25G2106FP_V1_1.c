@@ -4,17 +4,18 @@
 __code const struct machine machine = {
 	MACHINE_COMMON_SETTING,
 	.flash_sio = 1,
-	// SDS0 serves the fifth copper port and SDS1 serves the SFP+ cage.
-	.log_to_phys_port = {NOP, NOP, NOP, 5, 1, 2, 3, 4, 6},
-	.sds_settings[0] = EPHY_RTL8221B(PHY_ADDR_RTL8221B_DEFAULT, GPIO_NA),
-	.sds_settings[1].usage = SDS_SFP,
-	.sds_settings[1].sds_settings_t.sfp.pin_detect = GPIO50_I2C_SCL2_UART1_TX,
-	.sds_settings[1].sds_settings_t.sfp.pin_los = GPIO51_I2C_SDA2_UART1_RX,
-	.sds_settings[1].sds_settings_t.sfp.pin_tx_disable = GPIO_NA,
-	.sds_settings[1].sds_settings_t.sfp.i2c = I2CBUS(GPIO47_I2C_SDA0, GPIO46_I2C_SCL0),
+	// MAC3 is the SFP+ cage, MAC8 is the external copper PHY.
+	.log_to_phys_port = {NOP, NOP, NOP, 6, 1, 2, 3, 4, 5},
+	.sds_settings[0].usage = SDS_SFP,
+	.sds_settings[0].sds_settings_t.sfp.pin_detect = GPIO50_I2C_SCL2_UART1_TX,
+	.sds_settings[0].sds_settings_t.sfp.pin_los = GPIO51_I2C_SDA2_UART1_RX,
+	.sds_settings[0].sds_settings_t.sfp.pin_tx_disable = GPIO_NA,
+	.sds_settings[0].sds_settings_t.sfp.i2c = I2CBUS(GPIO47_I2C_SDA0, GPIO46_I2C_SCL0),
+	.sds_settings[1] = EPHY_RTL8221B(PHY_ADDR_RTL8221B_DEFAULT, GPIO_NA),
 	.reset_pin = GPIO_NA,
 	.high_leds = { .mux = LED_27 | LED_29, .enable = LED_29 },
-	.port_led_set = {0, 0, 0, 0, 0, 0, 0, 0, 1},
+	// Only the SFP+ cage uses the 10G LED set.
+	.port_led_set = {0, 0, 0, 1, 0, 0, 0, 0, 0},
 	.led_sets = {
 		// Factory LED registers 0x6548/0x6540, 0x6544/0x653c and 0x6528.
 		{0x000f017fUL, LEDS_1G | LEDS_LINK, LEDS_2G5 | LEDS_LINK, 0},
@@ -23,6 +24,9 @@ __code const struct machine machine = {
 };
 
 MACHINE_CUSTOM_INIT(
+	// Swap SDS0 RX polarity for 8B/10B modules.
+	sds_modify(0, 0, 0, 0x200, 0x200);
+
 	reg_bit_set(RTL837X_REG_LED_GLB_ACTIVE, 29);
 
 	// The factory init selects the alternate function for pads 0 through 8.

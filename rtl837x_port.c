@@ -590,11 +590,23 @@ void port_stats_print(void) __banked
 			else
 				print_string("NO SFP\t");
 		} else {
-			phy_read(i, PHY_MMD31, 0xa610);
-			if (SFR_DATA_8 == 0x20)
-				print_string("On\t");
-			else
-				print_string("Off\t");
+#ifdef BOARD_S25G2106FP_V1_1
+			// MMD31 is unreliable via SMI2. Check for the external PHY on MMD30.
+			if (i == MAC_SDS1) {
+				phy_read(i, PHY_MMD30, 0x7580);
+				if (SFR_DATA_U16 != 0xffff)
+					print_string("On\t");
+				else
+					print_string("Off\t");
+			} else
+#endif
+			{
+				phy_read(i, PHY_MMD31, 0xa610);
+				if (SFR_DATA_8 == 0x20)
+					print_string("On\t");
+				else
+					print_string("Off\t");
+			}
 		}
 
 		uint8_t b = 0;

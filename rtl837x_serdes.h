@@ -79,6 +79,9 @@ enum sds_modes
 };
 
 void sds_pcs_config(uint8_t sds, __xdata enum sds_modes interface, __xdata bool en_inband) __banked;
+#ifdef BOARD_S25G2106FP_V1_1
+void sds_poll_recovery(void) __banked;
+#endif
 
 #endif
 

@@ -33,6 +33,10 @@ __xdata uint8_t sfp_speed[2];
 __xdata uint8_t sfp_quirks[2];
 __xdata struct timer sfp_wake[2];
 __xdata uint8_t sfp_wake_pending[2];
+#ifdef BOARD_S25G2106FP_V1_1
+static __xdata uint8_t sfp_rate_applied;
+static __xdata struct timer sfp_recheck;
+#endif
 
 
 __code enum sfp_quirk {
@@ -176,6 +180,10 @@ static bool sfp_module_read(uint8_t sfp)
 		return false;
 
 	rate = sfp_buf[1];
+#ifdef BOARD_S25G2106FP_V1_1
+	if (sfp_speed[sfp] == SFP_SPEED_AUTO && (rate == 0xff || !rate))
+		return false;
+#endif
 	if (sfp_speed[sfp] == SFP_SPEED_100M)
 		rate = 0x1;
 	else if (sfp_speed[sfp] == SFP_SPEED_1G)
@@ -207,6 +215,10 @@ static bool sfp_module_read(uint8_t sfp)
 		sds_pcs_config(sfp, sfp_rate_to_sds_config(rate), true);
 	}
 
+#ifdef BOARD_S25G2106FP_V1_1
+	sfp_rate_applied = rate;
+	timer_set(&sfp_recheck, 5 * CLOCK_SECOND);
+#endif
 	return true;
 }
 
@@ -231,6 +243,15 @@ void handle_sfp(void) __banked
 					print_string("SFP: an I2C read failed, retrying on the next poll\n");
 					sfp_pins_last |= 0x01 << (sds << 2);
 				}
+#ifdef BOARD_S25G2106FP_V1_1
+			} else if (!sfp_wake_pending[sds] && sfp_speed[sds] == SFP_SPEED_AUTO &&
+				   timer_expired(&sfp_recheck)) {
+				// A quick swap can escape detection between GPIO samples.
+				timer_restart(&sfp_recheck);
+				if (sfp_read_block(sds, 12, 1) && sfp_buf[0] && sfp_buf[0] != 0xff &&
+				    sfp_buf[0] != sfp_rate_applied)
+					sfp_module_read(sds);
+#endif
 			}
 		} else {
 			if (!(sfp_pins_last & (0x1 << (sds << 2)))) {

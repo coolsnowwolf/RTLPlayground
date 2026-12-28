@@ -16,6 +16,7 @@ extern __xdata struct machine_runtime machine_detected;
 #pragma codeseg BANK2
 #pragma constseg BANK2
 
+#ifndef BOARD_S25G2106FP_V1_1
 /*
  * Configure the PHY-Side of the SDS-SDS link between SoC and PHY
  */
@@ -23,11 +24,6 @@ static void sds_phy_init(void)
 {
 	phy_read(0, PHY_MMD30, 0xd);
 	uint16_t pval = SFR_DATA_U16;
-#ifdef BOARD_S25G2106FP_V1_1
-	// MAC0 has no PHY on this PCB. An unanswered read is not a trim value.
-	if (pval == 0xffff)
-		return;
-#endif
 
 	// PHY Initialization:
 	REG_WRITE(0x2f8, 0, 0, pval >> 8, pval);
@@ -44,10 +40,6 @@ static void sds_phy_init(void)
 
 	phy_read(0, PHY_MMD30, 0xd);
 	pval = SFR_DATA_U16;
-#ifdef BOARD_S25G2106FP_V1_1
-	if (pval == 0xffff)
-		return;
-#endif
 
 	REG_WRITE(0x2f8, 0, 0, pval >> 8, pval);
 
@@ -56,10 +48,14 @@ static void sds_phy_init(void)
 
 	phy_write_mask(0x1, PHY_MMD30, 0xd, pval);
 }
+#endif
 
 static void sds_init(void)
 {
+#ifndef BOARD_S25G2106FP_V1_1
+	// This PCB has no PHY on MAC0 to supply the trim value.
 	sds_phy_init();
+#endif
 
 	if (machine_detected.isN) {
 		uint16_t pval;
@@ -103,7 +99,7 @@ static void sds_init(void)
 }
 
 #ifdef BOARD_S25G2106FP_V1_1
-// Port 5 uses MAC3 for data and MAC8 for MDIO. The OEM V3.0.2
+// Port 5 uses MAC8 for data and MDIO. The OEM V3.0.2
 // revision-9 branch at 0xd944d calls 0xd7b1a (issue #32).
 static const __code uint16_t rtl8221b_sds_fw[] = {
 	0xe005, 0xe007, 0xe01b, 0xe072, 0xe080, 0xc602, 0xbe00, 0x5cfc,
@@ -131,7 +127,7 @@ static const __code uint16_t rtl8221b_sds_cfg[] = {
 	0x8000, 0x5cca, 0x5e68, 0x5d66, 0x5d32, 0x5f9a
 };
 
-static bool sds0_load_fw(void)
+static bool rtl8221b_load_fw(void)
 {
 	phy_read(MAC_SDS1, PHY_MMD_PMAPMD, 2);
 	if (SFR_DATA_U16 != 0x001c)
@@ -139,6 +135,13 @@ static bool sds0_load_fw(void)
 	phy_read(MAC_SDS1, PHY_MMD_PMAPMD, 3);
 	if (SFR_DATA_U16 != 0xc849)
 		return false;
+
+	// A warm reboot preserves the PHY firmware. Reloading it breaks copper AN.
+	phy_read(MAC_SDS1, PHY_MMD30, 0x7e24);
+	if (SFR_DATA_U16 == 0x001f) {
+		print_string("RTL8221B FW already active, skip download\n");
+		return true;
+	}
 
 	uint8_t retry;
 	for (retry = 0; retry < 100; retry++) {
@@ -148,8 +151,12 @@ static bool sds0_load_fw(void)
 		delay(1);
 	}
 	if (retry == 100) {
-		print_string("RTL8221B A420 timeout\n");
-		return false;
+		// MMD31 can return stale data on SMI2. Check MMD30 activation below.
+		print_string("RTL8221B A420 timeout, val=");
+		print_byte(SFR_DATA_8);
+		print_byte(SFR_DATA_0);
+		write_char('\n');
+		print_string("continuing FW download despite gate\n");
 	}
 	print_string("RTL8221B c849 SDS FW start\n");
 	phy_write(MAC_SDS1, PHY_MMD30, 0x7e24, 0);
@@ -235,14 +242,13 @@ void rtl837x_init(void) __banked
 						break;
 					case RTL8221B:
 #ifdef BOARD_S25G2106FP_V1_1
-						if (sds == 0 && !sds0_load_fw()) {
-							print_string("SDS0 FW unavailable\n");
+						if (sds == 1 && !rtl8221b_load_fw()) {
+							print_string("SDS1 FW unavailable\n");
 							break;
 						}
 #endif
-						phy_config(mac);	// PHY configuration: External 8221B?
-						// Allways start with SGMII.
-						// Link-change will switch over to SDS_2G5_SGMII when 2.5G-link is needed.
+						phy_config(mac);
+						// check_links() switches to in-band HiSGMII at 2.5G.
 						sds_pcs_config(sds, SDS_SGMII, true);
 						break;
 					default:
