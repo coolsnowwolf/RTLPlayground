@@ -34,6 +34,10 @@ extern __xdata uint8_t  poe_st_volt;	// port voltage, volts
 extern __xdata uint16_t poe_st_ma;	// port current, mA
 extern __xdata uint8_t poe_ready, poe_st_valid;
 void poe_get_port(void) __banked;
+
+/* Once-a-second housekeeping: faults, power budget and PoE LEDs. Only drivers whose controller
+ * needs the host for this implement it (POE_CHIP_IP808AR). */
+void poe_poll(void) __banked;
 void send_poe(void);
 
 #endif

@@ -123,6 +123,9 @@ endif
 ifneq ($(filter $(MACHINE_PCB_NAME),DOTX_DX_1006N 2M_PCB38_V1_1 PCB_SWTG115AS_V1_0_11639 10061921_V1_1),)
 	MACHINE_CC_FLAGS += -DBOARD_DX_1006N_SDS0_RTL8221B
 endif
+ifeq ($(MACHINE_PCB_NAME),2088501109)
+	MACHINE_CC_FLAGS += -DPOE_CHIP_IP808AR -DPOE_PRESENT
+endif
 ifeq ($(MACHINE_PCB_NAME),S25G2106FP_V1_1)
 	MACHINE_CC_FLAGS += -DBOARD_S25G2106FP_V1_1
 endif
@@ -262,6 +265,7 @@ SRCS = \
 	wol.c \
 	syslog.c \
 	poe_rtl8238b.c \
+	poe_ip808ar.c \
 	telnetd.c \
 	timer.c \
 	udp_apps.c \

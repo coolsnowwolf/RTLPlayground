@@ -327,7 +327,15 @@ void setup_i2c(void) __banked
 		print_string("Configuring I2C for GPIO expander");
 		i2c_pin_mux(machine.gpio_exp.i2c);
 	}
+#ifdef POE_CHIP_IP808AR
+	print_string("Configuring I2C for PoE controller");
+	i2c_pin_mux(machine.poe.i2c);
 	reg_write_m(RTL837X_PIN_MUX_1);
+	// Stock value on the board with this controller, which is behind an isolator
+	REG_SET(RTL837X_REG_I2C_MST_IF_CTRL, 0x3cf);
+#else
+	reg_write_m(RTL837X_PIN_MUX_1);
+#endif
 
 	if (machine.gpio_exp.addr)
 		gpio_exp_setup();

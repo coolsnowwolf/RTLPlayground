@@ -56,6 +56,7 @@ The following devices have been tested and are fully working:
 | LIANGUO  | LG-SG13P-2.5G   | No      | [4P_2.5G_V1.3](devices/4P_2.5G_V1.3.md)                                               | 0.5M  | 4 + 0 |
 | Mercury  | SE106 Pro       | Yes     | [2088501190 (V1.0)](devices/2088501190.md)                                            | 4M    | 4 + 2 |
 | Mercury  | SE106P Pro      | Yes     | [2088501834](devices/MERCURY_SE106P_PRO.md)                                           | 4M    | 5 + 1 |
+| Mercury  | SE109P Pro      | Yes     | [2088501109](devices/2088501109.md) (partly tested, see there)                       | 4M    | 8 + 1 |
 | Mercusys | MS108GS-M2      | No      | [2030501262](devices/2030501262.md)                                                   | 2M    | 8 + 0 |
 | MokerLink| 2G040210GSM     | Yes     | [2M-PCB43-V1.1](devices/2M-PCB43-V1.1.md)                                             |       | 4 + 2 |
 | MokerLink| 2G08110GSN      | No      | [PCB-SWTG018AS-A V2.0.1_19649](devices/PCB-SWTG018AS-A-V2.0.1_19649.md)               | 0.5M  | 8 + 1 |

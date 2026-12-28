@@ -1252,6 +1252,9 @@ static void handle_tick(void)
 
 		// Check for button presses once a second
 		handle_button();
+#ifdef POE_CHIP_IP808AR
+		poe_poll();
+#endif
 		acl_poll();
 		if (dhcp_snoop_on)
 			dhcp_snoop_tick();
