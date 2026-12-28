@@ -77,6 +77,11 @@ __xdata uint8_t poe_st_class;
 __xdata uint8_t poe_st_volt;
 __xdata uint16_t poe_st_ma;
 
+__xdata uint8_t poe_st_prio;
+__xdata uint8_t poe_st_shed;
+
+static __xdata uint8_t pse_prio[8];	// POE_PRIO_* of each channel
+static __xdata uint8_t pse_shed;	// bit n: channel n was switched off by the budget
 static __xdata uint8_t pse_admin;	// bit n: channel n is administratively enabled
 static __xdata uint8_t pse_on;		// bit n: channel n delivers power
 static __xdata uint8_t pse_leds;	// PoE LEDs that are lit
@@ -188,6 +193,9 @@ void poe_bringup(void) __banked
 {
 	poe_ready = 0;
 	pse_admin = 0xff;
+	pse_shed = 0;
+	for (pse_ch = 0; pse_ch < sizeof(pse_prio); pse_ch++)
+		pse_prio[pse_ch] = POE_PRIO_LOW;
 	pse_leds = 0;
 	pse_max_led = 0;
 
@@ -234,6 +242,7 @@ uint8_t poe_port_set(uint8_t port_num, __xdata uint8_t port_on) __banked
 {
 	pse_ch = port_num;
 	pse_mask = 1 << port_num;
+	pse_shed &= ~pse_mask;
 	if (port_on)
 		pse_admin |= pse_mask;
 	else
@@ -243,12 +252,19 @@ uint8_t poe_port_set(uint8_t port_num, __xdata uint8_t port_on) __banked
 	return (pse_buf[0] & 1) == port_on;
 }
 
+void poe_priority_set(uint8_t port_num, __xdata uint8_t prio) __banked
+{
+	pse_prio[port_num] = prio;
+}
+
 void poe_get_port(void) __banked
 {
 	poe_st_valid = 0;
 	if (!poe_ready)
 		return;
 	pse_ch = poe_port_num;
+	poe_st_prio = pse_prio[pse_ch];
+	poe_st_shed = (pse_shed >> pse_ch) & 1;
 
 	if (!pse_page(PAGE_PORT) || !pse_read(PSE_REG_POWER_ON, 1))
 		return;
@@ -316,14 +332,21 @@ void poe_poll(void) __banked
 	// mA * 0.1 V -> 0.1 W
 	pse_total = (uint16_t)((uint32_t)pse_total * pse_volt / 1000);
 
-	// Over budget: switch off the highest port in use. It stays off until it is
-	// enabled again with `poe port <n> on`.
+	// Over budget: switch off the port in use with the lowest priority, the highest
+	// one of several. It stays off until it is enabled again with `poe port <n> on`.
 	if (pse_total > machine.poe.budget) {
-		pse_ch = machine.poe.n_ports;
-		pse_mask = 1 << (machine.poe.n_ports - 1);
-		while (--pse_ch && !(pse_on & pse_mask))
-			pse_mask >>= 1;
+		pse_i = 0xff;
+		pse_mask = 1;
+		for (pse_ch = 0; pse_ch < machine.poe.n_ports; pse_ch++) {
+			if ((pse_on & pse_mask) &&
+			    (pse_i == 0xff || pse_prio[pse_ch] >= pse_prio[pse_i]))
+				pse_i = pse_ch;
+			pse_mask <<= 1;
+		}
+		pse_ch = pse_i;
+		pse_mask = 1 << pse_ch;
 		pse_admin &= ~pse_mask;
+		pse_shed |= pse_mask;
 		if (pse_page(PAGE_PORT))
 			pse_apply_enable();
 		print_string("PoE: power budget exceeded, port off: ");

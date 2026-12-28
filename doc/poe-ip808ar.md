@@ -4,7 +4,8 @@
 [Mercury SE109P Pro](devices/2088501109.md). There was no datasheet: the registers were found
 by running the stock firmware in an emulator with a model of the controller, changing one
 register at a time and watching what the firmware computed. On hardware,
-powering a standard PD is confirmed; telemetry, fault handling and the budget are not.
+powering standard PDs and the telemetry are confirmed; fault handling, the budget and the port
+priority are not.
 
 I2C address 0x74, 8-bit registers. Register 0x00 selects the page. Channel n is port n + 1.
 
@@ -23,12 +24,14 @@ I2C address 0x74, 8-bit registers. Register 0x00 selects the page. Channel n is 
 The controller detects, classifies and powers PDs on its own. Once a second the driver
 
 - clears faults and enables the channel again,
-- adds up the power. Above the budget (116.0 W, the stock limit) it switches off the highest
-  port in use, one per second, until the sum fits. Such a port stays off until
-  `poe port <n> on`,
+- adds up the power. Above the budget (116.0 W, the stock limit) it switches off the port in use
+  with the lowest priority, the highest port number among equals, one per second, until the sum
+  fits. Such a port stays off until `poe port <n> on`,
 - updates the PoE LEDs and the PoE max LED (lit when less than 7 W are left).
 
 `poe port <n> <on|off>` switches a port, the dashboard shows state, class and power.
+`poe priority <n> <high|medium|low>` sets the priority, `low` after boot. Both can also be set on
+the port page and are kept with Save to Flash.
 A reboot switches PoE off for a moment, as with the stock firmware.
 
 Passive PoE devices get no power: the controller only feeds PDs it detects.

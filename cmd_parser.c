@@ -2567,8 +2567,20 @@ void cmd_parser(void) __banked
 				 (cmd_compare(3, "on") || cmd_compare(3, "off"))) {
 				if (!poe_port_set(atoi_results_u8 - 1, cmd_compare(3, "on")))
 					cmd_error("PoE port change could not be confirmed\n");
-			} else
+			}
+#ifdef POE_CHIP_IP808AR
+			else if (cmd_words_len == 4 && cmd_compare(1, "priority") &&
+				 atoi_byte(cmd_words_b[2]) == 1 &&
+				 atoi_results_u8 >= 1 && atoi_results_u8 <= machine.poe.n_ports &&
+				 (cmd_compare(3, "high") || cmd_compare(3, "medium") || cmd_compare(3, "low")))
+				poe_priority_set(atoi_results_u8 - 1, cmd_compare(3, "high") ? POE_PRIO_HIGH :
+						 cmd_compare(3, "medium") ? POE_PRIO_MEDIUM : POE_PRIO_LOW);
+			else
+				cmd_error("poe port <1-8> <on|off>, poe priority <1-8> <high|medium|low>\n");
+#else
+			else
 				cmd_error("poe port <1-8> <on|off>\n");
+#endif
 #endif
 		} else if (cmd_compare(0, "telnet")) {
 			if (cmd_words_len == 2 && cmd_compare(1, "on"))

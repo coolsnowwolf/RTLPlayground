@@ -140,6 +140,13 @@ var LANG = {
         d_poe_waiting: "Waiting for device",
         d_poe_off: "Disabled",
         d_poe_unavailable: "Unavailable",
+        d_poe_shed: "Off, power budget exceeded",
+        poe_prio: "PoE priority",
+        poe_prio_col: "Priority",
+        poe_prio_high: "High",
+        poe_prio_medium: "Medium",
+        poe_prio_low: "Low",
+        poe_prio_note: "When PoE exceeds the power budget, ports with a low priority are switched off first, the highest port number among equals. Switch such a port on again here.",
         d_txbad: "TX bad",
         d_rxbad: "RX bad",
         i_host: "Hostname",
@@ -709,6 +716,13 @@ var LANG = {
         d_poe_waiting: "等待受电设备",
         d_poe_off: "已关闭",
         d_poe_unavailable: "状态不可用",
+        d_poe_shed: "功率不足，已断电",
+        poe_prio: "PoE 优先级",
+        poe_prio_col: "优先级",
+        poe_prio_high: "高",
+        poe_prio_medium: "中",
+        poe_prio_low: "低",
+        poe_prio_note: "PoE 总功率超出上限时，先断开优先级低的端口；优先级相同时先断开编号大的。被断开的端口需要在这里重新打开。",
         d_txbad: "TX 错误",
         d_rxbad: "RX 错误",
         i_host: "主机名",
@@ -1314,6 +1328,7 @@ var CONF_CMDS = [
     /^syslog\s+(on|off)$/,
     /^telnet\s+(on|off)$/,
     /^poe port [1-8] (on|off)$/,
+    /^poe priority [1-8] (high|medium|low)$/,
     /^syslog\s+ip\s+(\d{1,3}\.){3}\d{1,3}$/,
     /^syslog\s+port\s+\d{1,5}$/,
     /^session\s+\d{1,5}$/,
@@ -2180,7 +2195,7 @@ function dashStatus() {
         cells[1].innerHTML = linkBadge(p);
         var poe = poePorts.get(p.port);
         cells[2].textContent = poe
-            ? t(!poe.valid ? "d_poe_unavailable" : poe.on ? "d_poe_on" : poe.admin ? "d_poe_waiting" : "d_poe_off")
+            ? t(!poe.valid ? "d_poe_unavailable" : poe.on ? "d_poe_on" : poe.admin ? "d_poe_waiting" : poe.shed ? "d_poe_shed" : "d_poe_off")
                 + (poe.on ? " · " + (poe.v * poe.ma / 1000).toFixed(1) + " W" : "")
             : "-";
         cells[3].textContent = dashVlans[p.port] || "-";
@@ -2403,12 +2418,47 @@ function renderPortPoe(p) {
             }
         });
         cell.replaceChildren(h("label", {class: "switch"}, [toggle, h("i")]));
+        if (state.prio !== undefined) {
+            cell.style.whiteSpace = "nowrap";
+            cell.append(" ", poePrioSelect(p));
+        }
     }
     toggle.checked = state.admin === true;
+    toggle.title = state.shed ? t("d_poe_shed") : "";
+    var prio = cell.querySelector("select");
+    if (prio && !prio.disabled && document.activeElement !== prio) prio.value = POE_PRIO[state.prio];
+}
+
+var POE_PRIO = ["high", "medium", "low"];
+
+function poePrioSelect(p) {
+    return h("select", {
+        class: "in",
+        "aria-label": t("c_port") + " " + p.port + " " + t("poe_prio"),
+        title: t("poe_prio"),
+        onchange: function() {
+            var select = this;
+            select.disabled = true;
+            postCmd("poe priority " + p.port + " " + select.value, true).catch(function(err) {
+                toast(err.message, "err");
+            }).then(loadPoePorts).finally(function() {
+                select.disabled = false;
+                select.blur();
+                renderPortPoe(p);
+            });
+        }
+    }, POE_PRIO.map(function(level) {
+        return h("option", {value: level, text: t("poe_prio_" + level)});
+    }));
 }
 
 function portsStatus() {
     buildPorts();
+    var hasPrio = Array.from(poePorts.values()).some(function(port) {
+        return port.prio !== undefined;
+    });
+    $("pt-poe-note").hidden = !hasPrio;
+    $("pt-poe-th").textContent = hasPrio ? "PoE / " + t("poe_prio_col") : "PoE";
     S.ports.forEach(function(p) {
         var i = p.port - 1,
             el = $("plink" + i);
@@ -5482,6 +5532,7 @@ var CONF_OVERWRITE = [
     /^dot1x\s+secret\b/,
     /^port\s+\d{1,2}\b(?!\s+(name|lldp|dot1x)\b)/, /^port\s+\d{1,2}\s+name\b/,
     /^mirror\b/, /^reboot schedule\b/,
+    /^poe priority [1-8]\b/,
     /^lag\s+\d\b/, /^laghash\s+\d\b/, /^isolate\s+\d{1,2}\b/,
     /^stp\s+(prio|hello|maxage|fwd|txhold|version|pathcost|bpdu)\b/,
     /^stp\s+(port\s+\d{1,2}|lag\s+[1-4])\s+(edge|cost|prio|guard|filter|p2p)\b/,
