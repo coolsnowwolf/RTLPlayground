@@ -34,6 +34,19 @@ extern __xdata uint8_t  poe_st_volt;	// port voltage, volts
 extern __xdata uint16_t poe_st_ma;	// port current, mA
 extern __xdata uint8_t poe_ready, poe_st_valid;
 void poe_get_port(void) __banked;
+
+/* Priority of a port, `poe priority <n> <high|medium|low>`: when all ports together exceed the
+ * power budget, ports with a higher value are switched off first (POE_CHIP_IP808AR). */
+#define POE_PRIO_HIGH	0
+#define POE_PRIO_MEDIUM	1
+#define POE_PRIO_LOW	2
+void poe_priority_set(uint8_t port_num, __xdata uint8_t prio) __banked;
+extern __xdata uint8_t poe_st_prio;	// POE_PRIO_*
+extern __xdata uint8_t poe_st_shed;	// 1 = switched off because of the power budget
+
+/* Once-a-second housekeeping: faults, power budget and PoE LEDs. Only drivers whose controller
+ * needs the host for this implement it (POE_CHIP_IP808AR). */
+void poe_poll(void) __banked;
 void send_poe(void);
 
 #endif

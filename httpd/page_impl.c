@@ -1338,6 +1338,12 @@ void send_poe(void)
 			itoa_html(poe_st_volt);
 			str_code_to_html(",\"ma\":");
 			itoa16_html(poe_st_ma);
+#ifdef POE_CHIP_IP808AR
+			str_code_to_html(",\"prio\":");
+			itoa_html(poe_st_prio);
+			str_code_to_html(",\"shed\":");
+			bool_to_json(poe_st_shed);
+#endif
 		}
 		char_to_html('}');
 	}

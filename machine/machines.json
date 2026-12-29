@@ -329,6 +329,11 @@
     "pcb": "2088501190"
   },
   {
+    "machine": "MERCURY_SE109P_PRO",
+    "friendly_name": "Mercury SE109P Pro",
+    "pcb": "2088501109"
+  },
+  {
     "machine": "MERCUSYS_MS108GS_M2",
     "friendly_name": "Mercusys MS108GS-M2",
     "pcb": "2030501262"

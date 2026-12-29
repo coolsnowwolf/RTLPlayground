@@ -29,6 +29,9 @@
 #define MDI_CFG(p1, p2, p3, p4) \
 	((uint8_t)(MDI_CFG_SET | (p1) | ((p2) << 1) | ((p3) << 2) | ((p4) << 3) | \
 		   MDI_CFG_VALID(p1) | MDI_CFG_VALID(p2) | MDI_CFG_VALID(p3) | MDI_CFG_VALID(p4)))
+// Leave the MDI registers of the SoC and of an external RTL8224 at the value they
+// have after reset, for boards whose stock firmware never writes them.
+#define MDI_KEEP_RESET 0x20
 // Register value to write: the configured polarity, or the reset default.
 #define MDI_CFG_VALUE(cfg) ((cfg) ? (uint8_t)((cfg) & 0x0f) : MDI_DEFAULT)
 
@@ -164,6 +167,14 @@ struct gpio_exp
 struct poe_config {
 	uint8_t addr0, addr1;
 	uint8_t n_ports;
+#ifdef POE_CHIP_IP808AR
+	uint8_t i2c;		// I2CBUS() the controller at addr0 sits on
+	uint8_t pin_hold;	// high until the bring-up, low while PoE is running
+	uint8_t pin_pulse;	// gets a burst of pulses before the first access
+	uint8_t pin_led;	// PoE LED of port 1, the other ports follow
+	uint8_t pin_max_led;	// lit when the power budget is nearly used up
+	uint16_t budget;	// power budget of all ports together, 0.1 W
+#endif
 };
 #endif
 
@@ -211,6 +222,9 @@ struct machine {
 	// RTL8221D drops ARP/ICMP frames at 2.5G when 2.5G EEE is active;
 	// 1G/100M EEE and built-in PHY ports stay unchanged.
 	uint8_t eee_no_2g5;
+	// The SerDes RX pairs of N parts are swapped in the SoC and the RTL8224 by
+	// default. Set for boards routed so that the polarity after reset is right.
+	uint8_t sds_keep_rx_polarity;
 	struct gpio_exp gpio_exp;
 };
 

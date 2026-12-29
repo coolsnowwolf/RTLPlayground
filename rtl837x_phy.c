@@ -90,16 +90,18 @@ void rtl8224_phy_enable(void) __banked
 
 	// p001e.0a90:00f3 R02f8-000000f3 R02f4-000000fc P000001.1e000a90:00fc
 	print_string("\r\nrtl8224_phy_enable called\r\n");
-	phy_read(RTL8224_PHY_ID, PHY_MMD30, RTL837X_CFG_PHY_MDI_REVERSE);
-	pval = SFR_DATA_U16;
+	if (machine.mdi_cfg != MDI_KEEP_RESET) {
+		phy_read(RTL8224_PHY_ID, PHY_MMD30, RTL837X_CFG_PHY_MDI_REVERSE);
+		pval = SFR_DATA_U16;
 
-	// PHY Initialization:
-	REG_WRITE(0x2f8, 0, 0, pval >> 8, pval);
-	pval &= 0xfff0;
-	pval |= 0x0c;
-	REG_WRITE(0x2f4, 0, 0, pval >> 8, pval);
+		// PHY Initialization:
+		REG_WRITE(0x2f8, 0, 0, pval >> 8, pval);
+		pval &= 0xfff0;
+		pval |= 0x0c;
+		REG_WRITE(0x2f4, 0, 0, pval >> 8, pval);
 
-	phy_write(RTL8224_PHY_ID, PHY_MMD30, RTL837X_CFG_PHY_MDI_REVERSE, pval);
+		phy_write(RTL8224_PHY_ID, PHY_MMD30, RTL837X_CFG_PHY_MDI_REVERSE, pval);
+	}
 	delay(50);
 
 	if (machine_detected.isN) {

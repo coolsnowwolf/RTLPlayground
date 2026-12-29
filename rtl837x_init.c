@@ -57,7 +57,7 @@ static void sds_init(void)
 	sds_phy_init();
 #endif
 
-	if (machine_detected.isN) {
+	if (machine_detected.isN && !machine.sds_keep_rx_polarity) {
 		uint16_t pval;
 
 		print_string("  N-settings");
@@ -267,9 +267,11 @@ void rtl837x_init(void) __banked
 	}
 
 	// Set the internal PHY MDI settings
-	reg_read_m(RTL837X_CFG_PHY_MDI_REVERSE);
-	sfr_mask_data(0, 0x0f, MDI_CFG_VALUE(machine.mdi_cfg));
-	reg_write_m(RTL837X_CFG_PHY_MDI_REVERSE);
+	if (machine.mdi_cfg != MDI_KEEP_RESET) {
+		reg_read_m(RTL837X_CFG_PHY_MDI_REVERSE);
+		sfr_mask_data(0, 0x0f, MDI_CFG_VALUE(machine.mdi_cfg));
+		reg_write_m(RTL837X_CFG_PHY_MDI_REVERSE);
+	}
 
 	// Disable PHYs for configuration
 	phy_write_mask(0xFF, PHY_MMD31, 0xa610, 0x2858);
