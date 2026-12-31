@@ -175,6 +175,10 @@ struct poe_config {
 	uint8_t pin_max_led;	// lit when the power budget is nearly used up
 	uint16_t budget;	// power budget of all ports together, 0.1 W
 #endif
+#ifdef POE_CHIP_HS104
+	uint8_t i2c;		// I2CBUS(sda, scl) for hardware-I2C PSE chips (HS104)
+	uint8_t ch_rev;		// bit0: addr0 channels reversed; bit1: addr1 reversed
+#endif
 };
 #endif
 

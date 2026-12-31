@@ -14,7 +14,8 @@ RTL8373-based 8×2.5G PoE + 1×SFP switch.
 
 ### What works
 
-- All eight 2.5GBASE-T RJ45 ports at 10/100/1000/2500 Mbps (PoE is not configurable via RTLPlayground)
+- All eight 2.5GBASE-T RJ45 ports at 10/100/1000/2500 Mbps
+- PoE control and telemetry on all 8 copper ports via dual Hasivo `HS104PTI` PSEs (`0x0d`, `0x15`) on HW I2C0 (`GPIO46`/`GPIO47`, standalone — no firmware blob required)
 - SFP port supporting 1G, 2.5G and 10G modules
 - LEDs: green (2.5G) and amber (1G/100M/10M) per copper port; combined link/act on the SFP port
 
@@ -67,9 +68,9 @@ Copper ports use LED SET0, the SFP port uses LED SET1.
 
 ### PoE
 
-The 8 copper ports support PoE powered by a DC 52V 2.5A input. Power management is handled by two HS104PTI chipsets over I2C (GPIO47_I2C_SDA0, GPIO46_I2C_SCL0):
+The 8 copper ports support PoE powered by a DC 52V 2.5A input (also sold rebadged as keepLiNK `KP-9000-9XHPML-X` HW `V1.05`, DC 52V 2.3A, with daughterboard `HS-8port-PSE-MG-NEW V1.05`). Power management is handled by two `HS104PTI` PSEs over HW I2C0 (`GPIO47_I2C_SDA0`, `GPIO46_I2C_SCL0`):
 
-* Chip 1 (I2C address 0x1A): 2.5G Ports 1–4
-* Chip 2 (I2C address 0x2A): 2.5G Ports 5–8
+* Chip 1 (7-bit I2C `0x0d`, 8-bit `0x1A`): 2.5G Ports 1–4
+* Chip 2 (7-bit I2C `0x15`, 8-bit `0x2A`): 2.5G Ports 5–8
 
-Note: The current implementation does not yet support PoE management. Consequently, PoE currently operates in standalone mode without software control.
+Supported via `poe_hs104.c` (`POE_CHIP_HS104`, `ch_rev = 0x00`), providing per-port enable/disable and live V/mA/W/Class telemetry in the Web UI and CLI.
