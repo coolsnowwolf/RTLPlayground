@@ -147,6 +147,14 @@ var LANG = {
         poe_prio_medium: "Medium",
         poe_prio_low: "Low",
         poe_prio_note: "When PoE exceeds the power budget, ports with a low priority are switched off first, the highest port number among equals. Switch such a port on again here.",
+        poe_reset: "Reset",
+        poe_reset_q: "Power-cycle PoE on port {p}?",
+        poe_reset_d: "This cuts PoE power to port {p} briefly and restores it.",
+        poe_proto: "PoE protocol",
+        poe_wd: "PoE watchdog",
+        poe_wd_off: "WD off",
+        poe_wd_link: "Link",
+        poe_wd_rx: "RX",
         d_txbad: "TX bad",
         d_rxbad: "RX bad",
         i_host: "Hostname",
@@ -723,6 +731,14 @@ var LANG = {
         poe_prio_medium: "中",
         poe_prio_low: "低",
         poe_prio_note: "PoE 总功率超出上限时，先断开优先级低的端口；优先级相同时先断开编号大的。被断开的端口需要在这里重新打开。",
+        poe_reset: "重启供电",
+        poe_reset_q: "重新上电端口 {p} 的 PoE？",
+        poe_reset_d: "将短暂切断端口 {p} 的 PoE 供电后重新恢复。",
+        poe_proto: "PoE 协议",
+        poe_wd: "PoE 看门狗",
+        poe_wd_off: "看门狗关",
+        poe_wd_link: "链路",
+        poe_wd_rx: "收包",
         d_txbad: "TX 错误",
         d_rxbad: "RX 错误",
         i_host: "主机名",
@@ -1329,6 +1345,8 @@ var CONF_CMDS = [
     /^telnet\s+(on|off)$/,
     /^poe port [1-8] (on|off)$/,
     /^poe priority [1-8] (high|medium|low)$/,
+    /^poe proto [1-8] (bt|hipoe|at|af)$/,
+    /^poe watchdog [1-8] \d{1,2}( (link|rx))?$/,
     /^syslog\s+ip\s+(\d{1,3}\.){3}\d{1,3}$/,
     /^syslog\s+port\s+\d{1,5}$/,
     /^session\s+\d{1,5}$/,
@@ -2194,9 +2212,10 @@ function dashStatus() {
         cells[0].textContent = portLabel(p);
         cells[1].innerHTML = linkBadge(p);
         var poe = poePorts.get(p.port);
+        var poeProto = poe && poe.proto != null && POE_PROTO_LBL[poe.proto] ? " (" + POE_PROTO_LBL[poe.proto] + ")" : "";
         cells[2].textContent = poe
             ? t(!poe.valid ? "d_poe_unavailable" : poe.on ? "d_poe_on" : poe.admin ? "d_poe_waiting" : poe.shed ? "d_poe_shed" : "d_poe_off")
-                + (poe.on ? " · " + (poe.v * poe.ma / 1000).toFixed(1) + " W" : "")
+                + (poe.on ? " · " + (poe.v * poe.ma / 1000).toFixed(1) + " W" : "") + (poe.valid ? poeProto : "")
             : "-";
         cells[3].textContent = dashVlans[p.port] || "-";
         cells[4].textContent = rt.txMbps == null ? "-" : rt.txMbps.toFixed(3);
@@ -2422,18 +2441,36 @@ function renderPortPoe(p) {
             cell.style.whiteSpace = "nowrap";
             cell.append(" ", poePrioSelect(p));
         }
+        if (state.proto !== undefined) {
+            cell.style.whiteSpace = "nowrap";
+            cell.append(" ", poeResetBtn(p), " ", poeProtoSelect(p), " ", poeWdSelect(p), " ", poeWdModeSelect(p));
+        }
     }
     toggle.checked = state.admin === true;
     toggle.title = state.shed ? t("d_poe_shed") : "";
-    var prio = cell.querySelector("select");
+    var prio = cell.querySelector("select.poe-prio");
     if (prio && !prio.disabled && document.activeElement !== prio) prio.value = POE_PRIO[state.prio];
+    var rst = cell.querySelector("button.poe-rst");
+    if (rst) rst.disabled = state.admin !== true;
+    var proto = cell.querySelector("select.poe-proto");
+    if (proto && !proto.disabled && document.activeElement !== proto && POE_PROTO[state.proto]) proto.value = POE_PROTO[state.proto];
+    var wd = cell.querySelector("select.poe-wd");
+    if (wd && !wd.disabled && document.activeElement !== wd) wd.value = String(state.wd || 0);
+    var wdm = cell.querySelector("select.poe-wdm");
+    if (wdm && (!wd || !wd.disabled) && document.activeElement !== wdm) {
+        wdm.value = state.wdm === 1 ? "rx" : "link";
+        wdm.disabled = !(state.wd > 0);
+    }
 }
 
 var POE_PRIO = ["high", "medium", "low"];
+var POE_PROTO = ["bt", "hipoe", "at", "af"];
+var POE_PROTO_LBL = ["BT", "HiPoE", "AT", "AF"];
+var POE_WD_OPTS = [0, 1, 2, 3, 5, 10, 15, 30, 40];
 
 function poePrioSelect(p) {
     return h("select", {
-        class: "in",
+        class: "in poe-prio",
         "aria-label": t("c_port") + " " + p.port + " " + t("poe_prio"),
         title: t("poe_prio"),
         onchange: function() {
@@ -2450,6 +2487,90 @@ function poePrioSelect(p) {
     }, POE_PRIO.map(function(level) {
         return h("option", {value: level, text: t("poe_prio_" + level)});
     }));
+}
+
+function poeResetBtn(p) {
+    return h("button", {
+        class: "ctl poe-rst",
+        text: t("poe_reset"),
+        onclick: function() {
+            var btn = this;
+            confirmModal(t("poe_reset_q", {p: p.port}), t("poe_reset_d", {p: p.port}), function() {
+                btn.disabled = true;
+                postCmd("poe reset " + p.port, false).catch(function(err) {
+                    toast(err.message, "err");
+                }).then(loadPoePorts).finally(function() {
+                    btn.disabled = false;
+                    renderPortPoe(p);
+                });
+            });
+        }
+    });
+}
+
+function poeProtoSelect(p) {
+    return h("select", {
+        class: "in poe-proto",
+        "aria-label": t("c_port") + " " + p.port + " " + t("poe_proto"),
+        title: t("poe_proto"),
+        onchange: function() {
+            var select = this;
+            select.disabled = true;
+            postCmd("poe proto " + p.port + " " + select.value, true).catch(function(err) {
+                toast(err.message, "err");
+            }).then(loadPoePorts).finally(function() {
+                select.disabled = false;
+                select.blur();
+                renderPortPoe(p);
+            });
+        }
+    }, POE_PROTO.map(function(val, idx) {
+        return h("option", {value: val, text: POE_PROTO_LBL[idx]});
+    }));
+}
+
+function poeSendWd(p, cell) {
+    var wd = cell.querySelector("select.poe-wd"),
+        wdm = cell.querySelector("select.poe-wdm"),
+        min = parseInt(wd.value, 10) || 0,
+        mode = wdm ? wdm.value : "link";
+    wd.disabled = true;
+    if (wdm) wdm.disabled = true;
+    postCmd("poe watchdog " + p.port + " " + min + (min > 0 ? " " + mode : ""), true).catch(function(err) {
+        toast(err.message, "err");
+    }).then(loadPoePorts).finally(function() {
+        wd.disabled = false;
+        wd.blur();
+        if (wdm) wdm.blur();
+        renderPortPoe(p);
+    });
+}
+
+function poeWdSelect(p) {
+    return h("select", {
+        class: "in poe-wd",
+        "aria-label": t("c_port") + " " + p.port + " " + t("poe_wd"),
+        title: t("poe_wd"),
+        onchange: function() {
+            poeSendWd(p, $("ppoe" + (p.port - 1)));
+        }
+    }, POE_WD_OPTS.map(function(m) {
+        return h("option", {value: String(m), text: m === 0 ? t("poe_wd_off") : m + "m"});
+    }));
+}
+
+function poeWdModeSelect(p) {
+    return h("select", {
+        class: "in poe-wdm",
+        "aria-label": t("c_port") + " " + p.port + " " + t("poe_wd"),
+        title: t("poe_wd"),
+        onchange: function() {
+            poeSendWd(p, $("ppoe" + (p.port - 1)));
+        }
+    }, [
+        h("option", {value: "link", text: t("poe_wd_link")}),
+        h("option", {value: "rx", text: t("poe_wd_rx")})
+    ]);
 }
 
 function portsStatus() {
@@ -5532,7 +5653,7 @@ var CONF_OVERWRITE = [
     /^dot1x\s+secret\b/,
     /^port\s+\d{1,2}\b(?!\s+(name|lldp|dot1x)\b)/, /^port\s+\d{1,2}\s+name\b/,
     /^mirror\b/, /^reboot schedule\b/,
-    /^poe priority [1-8]\b/,
+    /^poe port [1-8]\b/, /^poe priority [1-8]\b/, /^poe proto [1-8]\b/, /^poe watchdog [1-8]\b/,
     /^lag\s+\d\b/, /^laghash\s+\d\b/, /^isolate\s+\d{1,2}\b/,
     /^stp\s+(prio|hello|maxage|fwd|txhold|version|pathcost|bpdu)\b/,
     /^stp\s+(port\s+\d{1,2}|lag\s+[1-4])\s+(edge|cost|prio|guard|filter|p2p)\b/,

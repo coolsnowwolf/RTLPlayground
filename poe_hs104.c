@@ -4,10 +4,11 @@
  *
  * This code is in the Public Domain.
  *
- * Ported from Jukka Pirinen's HS104PTI driver (jukkapirinen/RTLPlayground-firmware,
- * branch poe-hs104), built on the PoE framework from PR #1116 by Lefuneste83 and
- * register map verified against OEM Hasivo firmware and the OpenWrt hasivo_hs104
- * PSE driver (openwrt/openwrt#22245).
+ * Ported from Jukka Pirinen's HS104PTI driver & shared watchdog
+ * (jukkapirinen/RTLPlayground-firmware, branches poe-hs104 & poe-watchdog-rx),
+ * built on the PoE framework from PR #1116 by Lefuneste83 and register map
+ * verified against OEM Hasivo firmware and the OpenWrt hasivo_hs104 PSE driver
+ * (openwrt/openwrt#22245).
  *
  * Hardware notes:
  *   - Standalone PSE silicon: requires NO volatile firmware upload at boot.
@@ -21,6 +22,7 @@
  *       0x0c      DEVID        0x91
  *       0x0d..10  PORT0..3_CLS 8-bit PD class (0..8: 0-3 AF, 4 AT, 5-7 HiPoE, 8 BT)
  *       0x14      PW_EN        bitmask 0x08 >> ch; MUST OR 0x40 (EXECUTE) on write
+ *       0x19      PROTOCOL     2 bits/port, shift (3 - ch)*2 (0=BT,1=HiPoE,2=AT,3=AF)
  *       0x21..28  PORT0..3_PWR 14-bit BE (& 0x3fff), 10 mW/LSB (2 bytes/port)
  *
  * All state lives in __xdata to keep the 8051 internal RAM / overlay small.
@@ -30,6 +32,7 @@
 #include "rtl837x_common.h"
 #include "rtl837x_sfr.h"
 #include "rtl837x_regs.h"
+#include "rtl837x_port.h"
 #include "machine.h"
 #include "poe.h"
 
@@ -55,9 +58,13 @@ extern __code const struct machine machine;
 #define HS104_REG_PORT0_CLASS	0x0d
 #define HS104_REG_PW_EN		0x14
 #define   HS104_EXECUTE		0x40
+#define HS104_REG_PROTOCOL	0x19
 #define HS104_REG_PORT0_POWER	0x21
 
 #define HS104_PORT_BIT(ch)	((uint8_t)(0x08 >> (ch)))
+
+#define POE_SAMPLE_SECS		10
+#define POE_WD_OFF_SECS		3
 
 /* Shared poe.h interface globals */
 __xdata uint8_t poe_ready, poe_st_valid;
@@ -67,8 +74,24 @@ __xdata uint8_t poe_st_on;
 __xdata uint8_t poe_st_class;
 __xdata uint8_t poe_st_volt;
 __xdata uint16_t poe_st_ma;
+__xdata uint8_t poe_st_proto;
+__xdata uint8_t poe_wd_min[8];
+__xdata uint8_t poe_wd_mode;
 
-/* Driver scratch in __xdata */
+/* Driver & watchdog state in __xdata */
+static __xdata uint8_t hs_admin;
+static __xdata uint8_t hs_secs;
+static __xdata uint8_t wd_rx_init;
+static __xdata uint32_t wd_rx_prev[8];
+static __xdata uint32_t wd_rx_cur;
+static __xdata uint8_t wd_cnt[8];
+static __xdata uint8_t wd_pending;
+static __xdata uint8_t wd_wait;
+static __xdata int8_t wd_lport;
+static __xdata uint8_t wd_c;
+static __xdata uint8_t wd_ok;
+
+/* I2C scratch in __xdata */
 static __xdata uint8_t hs_dev;
 static __xdata uint8_t hs_reg;
 static __xdata uint8_t hs_val;
@@ -79,6 +102,7 @@ static __xdata uint16_t hs_wait;
 static __xdata uint8_t hs_n;
 static __xdata uint8_t hs_local;
 static __xdata uint8_t hs_bit;
+static __xdata uint8_t hs_shift;
 
 /* Route machine.poe.i2c pins to the RTL837x hardware I2C master. */
 static void hs104_i2c_pinmux(void)
@@ -187,6 +211,28 @@ static void hs104_port_map(void)
 	hs_bit = HS104_PORT_BIT(hs_local);
 }
 
+/* Write PW_EN for port hs_n to port_on (0/1) and verify readback. */
+static uint8_t hs104_write_en(uint8_t port_on)
+{
+	hs104_port_map();
+	if (!hs_dev)
+		return 0;
+	hs_reg = HS104_REG_PW_EN;
+	if (!hs104_read8())
+		return 0;
+	if (port_on)
+		hs_val = (uint8_t)((hs_val | hs_bit) | HS104_EXECUTE);
+	else
+		hs_val = (uint8_t)((hs_val & (uint8_t)~hs_bit) | HS104_EXECUTE);
+	hs_reg = HS104_REG_PW_EN;
+	if (!hs104_write8())
+		return 0;
+	hs_reg = HS104_REG_PW_EN;
+	if (!hs104_read8())
+		return 0;
+	return ((hs_val & hs_bit) ? 1 : 0) == (port_on ? 1 : 0);
+}
+
 static uint8_t hs104_probe(void)
 {
 	hs104_i2c_pinmux();
@@ -210,11 +256,32 @@ static uint8_t hs104_probe(void)
 void poe_bringup(void) __banked
 {
 	poe_ready = 0;
+	hs_admin = 0xff;
+	hs_secs = 0;
+	poe_wd_mode = 0;
+	wd_rx_init = 0;
+	wd_pending = 0;
+	wd_wait = 0;
+	for (hs_n = 0; hs_n < 8; hs_n++) {
+		poe_wd_min[hs_n] = 0;
+		wd_cnt[hs_n] = 0;
+	}
+
 	print_string("PoE: HS104 ");
 	if (!hs104_probe()) {
 		print_string("not found\n");
 		return;
 	}
+
+	/* Snapshot current hardware PW_EN so watchdog re-arm respects admin state */
+	hs_admin = 0;
+	for (hs_n = 0; hs_n < machine.poe.n_ports; hs_n++) {
+		hs104_port_map();
+		hs_reg = HS104_REG_PW_EN;
+		if (hs_dev && hs104_read8() && (hs_val & hs_bit))
+			hs_admin |= (uint8_t)(1 << hs_n);
+	}
+
 	poe_ready = 1;
 	print_string("ready (DEVID 0x91)\n");
 }
@@ -223,24 +290,71 @@ uint8_t poe_port_set(uint8_t port_num, __xdata uint8_t port_on) __banked
 {
 	if (!poe_ready || port_num >= machine.poe.n_ports)
 		return 0;
+	if (port_on) {
+		hs_admin |= (uint8_t)(1 << port_num);
+	} else {
+		hs_admin &= (uint8_t)~(1 << port_num);
+		wd_pending &= (uint8_t)~(1 << port_num);
+	}
+	wd_cnt[port_num] = 0;
+	wd_rx_init &= (uint8_t)~(1 << port_num);
+	hs_n = port_num;
+	return hs104_write_en(port_on);
+}
+
+uint8_t poe_port_reset(uint8_t port_num) __banked
+{
+	if (!poe_ready || port_num >= machine.poe.n_ports)
+		return 0;
+	if (!((hs_admin >> port_num) & 1))
+		return 0;
+	wd_pending &= (uint8_t)~(1 << port_num);
+	wd_cnt[port_num] = 0;
+	wd_rx_init &= (uint8_t)~(1 << port_num);
+	hs_n = port_num;
+	if (!hs104_write_en(0))
+		return 0;
+	delay(400);
+	hs_n = port_num;
+	return hs104_write_en(1);
+}
+
+uint8_t poe_proto_set(uint8_t port_num, __xdata uint8_t proto) __banked
+{
+	if (!poe_ready || port_num >= machine.poe.n_ports || proto > POE_PROTO_AF)
+		return 0;
 	hs_n = port_num;
 	hs104_port_map();
 	if (!hs_dev)
 		return 0;
-	hs_reg = HS104_REG_PW_EN;
+	hs_reg = HS104_REG_PROTOCOL;
 	if (!hs104_read8())
 		return 0;
-	if (port_on)
-		hs_val = (uint8_t)((hs_val | hs_bit) | HS104_EXECUTE);
-	else
-		hs_val = (uint8_t)((hs_val & (uint8_t)~hs_bit) | HS104_EXECUTE);
-	hs_reg = HS104_REG_PW_EN;
+	hs_shift = (uint8_t)((3 - hs_local) << 1);
+	hs_val = (uint8_t)((hs_val & (uint8_t)~(0x03 << hs_shift)) |
+			   (uint8_t)(proto << hs_shift));
+	hs_reg = HS104_REG_PROTOCOL;
 	if (!hs104_write8())
 		return 0;
-	hs_reg = HS104_REG_PW_EN;
+	hs_reg = HS104_REG_PROTOCOL;
 	if (!hs104_read8())
 		return 0;
-	return ((hs_val & hs_bit) ? 1 : 0) == (port_on ? 1 : 0);
+	return (uint8_t)((hs_val >> hs_shift) & 0x03) == proto;
+}
+
+void poe_wd_set(uint8_t port_num, __xdata uint8_t minutes, __xdata uint8_t mode) __banked
+{
+	if (port_num >= machine.poe.n_ports)
+		return;
+	if (minutes > POE_WD_MAX_MIN)
+		minutes = POE_WD_MAX_MIN;
+	poe_wd_min[port_num] = minutes;
+	wd_cnt[port_num] = 0;
+	wd_rx_init &= (uint8_t)~(1 << port_num);
+	if (mode == POE_WD_RX && minutes)
+		poe_wd_mode |= (uint8_t)(1 << port_num);
+	else
+		poe_wd_mode &= (uint8_t)~(1 << port_num);
 }
 
 void poe_get_port(void) __banked
@@ -251,6 +365,7 @@ void poe_get_port(void) __banked
 	poe_st_class = 0xff;
 	poe_st_volt = 0;
 	poe_st_ma = 0;
+	poe_st_proto = 0xff;
 
 	if (!poe_ready || poe_port_num >= machine.poe.n_ports)
 		return;
@@ -264,6 +379,12 @@ void poe_get_port(void) __banked
 	if (!hs104_read8())
 		return;
 	poe_st_admin = (hs_val & hs_bit) ? 1 : 0;
+
+	hs_reg = HS104_REG_PROTOCOL;
+	if (hs104_read8()) {
+		hs_shift = (uint8_t)((3 - hs_local) << 1);
+		poe_st_proto = (uint8_t)((hs_val >> hs_shift) & 0x03);
+	}
 
 	hs_reg = HS104_REG_PW_STATUS;
 	if (!hs104_read8())
@@ -294,6 +415,87 @@ void poe_get_port(void) __banked
 			poe_st_class = hs_val;
 	}
 	poe_st_valid = 1;
+}
+
+/*
+ * Once-a-second watchdog tick: re-enables ports power-cycled by the watchdog
+ * after POE_WD_OFF_SECS, and every POE_SAMPLE_SECS samples only ports with an
+ * active watchdog configured (zero idle I2C traffic when watchdogs are off).
+ */
+void poe_poll(void) __banked
+{
+	if (!poe_ready)
+		return;
+
+	if (wd_pending && ++wd_wait >= POE_WD_OFF_SECS) {
+		wd_c = wd_pending;
+		wd_pending = 0;
+		for (hs_n = 0; hs_n < machine.poe.n_ports; hs_n++) {
+			if (((wd_c & hs_admin) >> hs_n) & 1)
+				hs104_write_en(1);
+		}
+	}
+
+	if (++hs_secs < POE_SAMPLE_SECS)
+		return;
+	hs_secs = 0;
+
+	for (hs_n = 0; hs_n < machine.poe.n_ports; hs_n++) {
+		if (!poe_wd_min[hs_n]) {
+			wd_cnt[hs_n] = 0;
+			wd_rx_init &= (uint8_t)~(1 << hs_n);
+			continue;
+		}
+		wd_c = (uint8_t)(1 << hs_n);
+		wd_lport = phys_to_log_port(hs_n + 1);
+		if (wd_lport < 0 || (wd_pending & wd_c))
+			continue;
+
+		hs104_port_map();
+		hs_reg = HS104_REG_PW_STATUS;
+		if (!hs_dev || !hs104_read8() || !(hs_val & hs_bit)) {
+			wd_cnt[hs_n] = 0;
+			wd_rx_init &= (uint8_t)~wd_c;
+			continue;
+		}
+
+		wd_ok = 0;
+		reg_read_m(RTL837X_REG_LINKS_STS);
+		if ((sfr_data[(wd_lport >> 3) + 1] >> (wd_lport & 7)) & 1) {
+			if (poe_wd_mode & wd_c) {
+				STAT_GET(STAT_COUNTER_RX_PKTS, wd_lport);
+				reg_read_m(RTL837X_STAT_V_LOW);
+				wd_rx_cur = ((uint32_t)sfr_data[0] << 24)
+					  | ((uint32_t)sfr_data[1] << 16)
+					  | ((uint32_t)sfr_data[2] << 8)
+					  | sfr_data[3];
+				if (!(wd_rx_init & wd_c) || wd_rx_cur != wd_rx_prev[hs_n]) {
+					wd_rx_prev[hs_n] = wd_rx_cur;
+					wd_rx_init |= wd_c;
+					wd_ok = 1;
+				}
+			} else {
+				wd_ok = 1;
+			}
+		} else {
+			wd_rx_init &= (uint8_t)~wd_c;
+		}
+
+		if (wd_ok) {
+			wd_cnt[hs_n] = 0;
+		} else if (++wd_cnt[hs_n] >= (uint8_t)(poe_wd_min[hs_n] * 6)) {
+			wd_cnt[hs_n] = 0;
+			wd_rx_init &= (uint8_t)~wd_c;
+			print_string("PoE: port ");
+			itoa(hs_n + 1);
+			print_string((poe_wd_mode & wd_c)
+				     ? " watchdog: no rx, power-cycling\n"
+				     : " watchdog: no link, power-cycling\n");
+			hs104_write_en(0);
+			wd_pending |= wd_c;
+			wd_wait = 0;
+		}
+	}
 }
 
 #endif /* POE_CHIP_HS104 */

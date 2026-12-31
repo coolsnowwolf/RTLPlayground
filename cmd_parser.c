@@ -2577,6 +2577,43 @@ void cmd_parser(void) __banked
 						 cmd_compare(3, "medium") ? POE_PRIO_MEDIUM : POE_PRIO_LOW);
 			else
 				cmd_error("poe port <1-8> <on|off>, poe priority <1-8> <high|medium|low>\n");
+#elif defined(POE_CHIP_HS104)
+			else if (cmd_words_len == 3 && cmd_compare(1, "reset") &&
+				 atoi_byte(cmd_words_b[2]) == 1 &&
+				 (cmd_buffer[cmd_words_b[2] + 1] == 0 || cmd_buffer[cmd_words_b[2] + 1] == ' ') &&
+				 atoi_results_u8 >= 1 && atoi_results_u8 <= machine.poe.n_ports) {
+				if (!poe_port_reset(atoi_results_u8 - 1))
+					cmd_error("PoE port reset failed (port disabled or I2C error)\n");
+			} else if (cmd_words_len == 4 && cmd_compare(1, "proto") &&
+				 atoi_byte(cmd_words_b[2]) == 1 &&
+				 (cmd_buffer[cmd_words_b[2] + 1] == 0 || cmd_buffer[cmd_words_b[2] + 1] == ' ') &&
+				 atoi_results_u8 >= 1 && atoi_results_u8 <= machine.poe.n_ports &&
+				 (cmd_compare(3, "bt") || cmd_compare(3, "hipoe") ||
+				  cmd_compare(3, "at") || cmd_compare(3, "af"))) {
+				uint8_t proto = cmd_compare(3, "bt") ? POE_PROTO_BT :
+						cmd_compare(3, "hipoe") ? POE_PROTO_HIPOE :
+						cmd_compare(3, "at") ? POE_PROTO_AT : POE_PROTO_AF;
+				if (!poe_proto_set(atoi_results_u8 - 1, proto))
+					cmd_error("PoE protocol change could not be confirmed\n");
+			} else if ((cmd_words_len == 4 || cmd_words_len == 5) && cmd_compare(1, "watchdog") &&
+				 atoi_byte(cmd_words_b[2]) == 1 &&
+				 (cmd_buffer[cmd_words_b[2] + 1] == 0 || cmd_buffer[cmd_words_b[2] + 1] == ' ') &&
+				 atoi_results_u8 >= 1 && atoi_results_u8 <= machine.poe.n_ports) {
+				uint8_t wport = atoi_results_u8 - 1;
+				uint8_t mlen = atoi_byte(cmd_words_b[3]);
+				uint8_t wmode = POE_WD_LINK;
+				if (!mlen || (cmd_buffer[cmd_words_b[3] + mlen] != 0 && cmd_buffer[cmd_words_b[3] + mlen] != ' ') ||
+				    atoi_results_u8 > POE_WD_MAX_MIN) {
+					cmd_error("poe watchdog <1-8> <0-40> [link|rx]\n");
+				} else if (cmd_words_len == 5 && !cmd_compare(4, "link") && !cmd_compare(4, "rx")) {
+					cmd_error("poe watchdog <1-8> <0-40> [link|rx]\n");
+				} else {
+					if (cmd_words_len == 5 && cmd_compare(4, "rx"))
+						wmode = POE_WD_RX;
+					poe_wd_set(wport, atoi_results_u8, wmode);
+				}
+			} else
+				cmd_error("poe port <1-8> <on|off>, poe reset <1-8>, poe proto <1-8> <bt|hipoe|at|af>, poe watchdog <1-8> <0-40> [link|rx]\n");
 #else
 			else
 				cmd_error("poe port <1-8> <on|off>\n");
