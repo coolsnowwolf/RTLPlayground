@@ -138,6 +138,8 @@ var LANG = {
         d_poe: "PoE status",
         d_poe_on: "Powering",
         d_poe_waiting: "Waiting for device",
+        d_poe_no_pd: "No PoE",
+        d_poe_unplugged: "Not connected",
         d_poe_off: "Disabled",
         d_poe_unavailable: "Unavailable",
         d_poe_shed: "Off, power budget exceeded",
@@ -722,6 +724,8 @@ var LANG = {
         d_poe: "PoE 状态",
         d_poe_on: "供电中",
         d_poe_waiting: "等待受电设备",
+        d_poe_no_pd: "非 PoE 设备",
+        d_poe_unplugged: "未连接",
         d_poe_off: "已关闭",
         d_poe_unavailable: "状态不可用",
         d_poe_shed: "功率不足，已断电",
@@ -2213,8 +2217,10 @@ function dashStatus() {
         cells[1].innerHTML = linkBadge(p);
         var poe = poePorts.get(p.port);
         var poeProto = poe && poe.proto != null && POE_PROTO_LBL[poe.proto] ? " (" + POE_PROTO_LBL[poe.proto] + ")" : "";
+        var poeIdleKey = (p.enabled && p.link && p.link !== "DOWN") ? "d_poe_no_pd" : "d_poe_unplugged";
+        cells[2].style.whiteSpace = "nowrap";
         cells[2].textContent = poe
-            ? t(!poe.valid ? "d_poe_unavailable" : poe.on ? "d_poe_on" : poe.admin ? "d_poe_waiting" : poe.shed ? "d_poe_shed" : "d_poe_off")
+            ? t(!poe.valid ? "d_poe_unavailable" : poe.on ? "d_poe_on" : poe.admin ? poeIdleKey : poe.shed ? "d_poe_shed" : "d_poe_off")
                 + (poe.on ? " · " + (poe.v * poe.ma / 1000).toFixed(1) + " W" : "") + (poe.valid ? poeProto : "")
             : "-";
         cells[3].textContent = dashVlans[p.port] || "-";
