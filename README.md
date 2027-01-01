@@ -1,11 +1,35 @@
 # RTLPlayground
-A Playground for Firmware development for advanced user of RTL8372/RTL8373 based 2.5GBit Switches.
 
-For each hardware configuration of these devices, there is usually a managed and an
-unmanaged version sold, with mostly identical hardware. The aim is to provide management
-features also for unmanaged devices with additional features such as Management VLAN,
-DHCP servers, multi-language support, IPv6 and TLS-encrypted web-pages. At present, however
-only the following features are provided:
+RTLPlayground is open-source firmware for 2.5 GbE switches based on the RTL8372 and RTL8373.
+Many managed and unmanaged models share a board design, so the firmware can also
+bring management features to compatible unmanaged switches.
+
+## What this fork adds
+
+Compared with [upstream at f4344c5](https://github.com/RTLPlayground/firmware/tree/f4344c55ab29fabfbb1955a964615d97553c4926),
+this fork adds 31 [build targets](machine/machines.json) for a total of 128.
+The [daily build](.github/workflows/daily-firmware.yml) checks image size and CRC
+for each target before publishing [firmware releases](https://github.com/coolsnowwolf/RTLPlayground/releases/latest).
+Check the exact PCB revision against the [device notes](doc/supported_devices.md)
+before flashing. Some profiles are experimental.
+
+| Area | What you can do |
+| --- | --- |
+| Web management | View switch and port status on one dashboard, inspect SFP modules on a dedicated page, and configure a secondary management IPv4 address or the management MAC address. |
+| Access control | Configure per-port 802.1X authentication with RADIUS and a guest VLAN. Apply [Layer 2–4 ACLs](doc/acl.md) to filter, redirect, mirror, rate-limit or count traffic. |
+| DHCP | Run a [DHCP server](doc/dhcp-server.md) on a selected VLAN with a static /24 management address. Use [DHCP snooping](doc/dhcp-snooping.md) to block replies from untrusted ports and inspect client bindings. |
+| Multicast | Configure [IGMP and MLD](doc/igmp.md) independently, assign static router ports and inspect IPv4 multicast groups in the web interface or CLI. MLDv1 forwarding still needs hardware validation. MLDv2 packets are flooded. |
+| Monitoring and diagnostics | Poll [read-only SNMPv2c](doc/snmp.md) from an allowed manager or subnet, run ping and copper cable tests, and inspect client hostnames in the IP/MAC table. The optional Telnet console sends credentials in clear text. |
+| Maintenance | Back up and import the startup configuration, restore factory defaults, schedule daily or weekly reboots, and send Wake-on-LAN packets immediately or on a schedule. |
+| Port controls | Manage static MAC entries and dynamic MAC aging in the web interface. On compatible boards, control LEDs and per-port PoE and monitor power delivery. |
+
+PoE support depends on the board and controller. Examples include the
+[KeepLink KP-9000-9XHPML-X V3.1](doc/poe-rtl8238b.md) with RTL8238B,
+[Mercury SE109P Pro](doc/poe-ip808ar.md) with IP808AR and Hasivo
+S1100WP-8GT-1SX-SE with HS104PTI.
+
+## Core features
+
 - A modern web-interface with mouse-over to display further information
 - A serial console interface to configure all features
 - IGMP to configure Multicast streaming
@@ -20,11 +44,6 @@ only the following features are provided:
   temperatures, RX and TX power are displayed in the CLI and as mouse-over on the web
 - Mirror configuration
 - Link Aggregation Groups can be set up
-- ACL rules on layer 2 to layer 4 fields that drop, redirect, copy, mirror, retag,
-  remark, police or count frames
-- DHCP snooping: DHCP server replies only from trusted ports, and a table of
-  the bindings it saw
-- DHCP server with a configurable address range within a /24
 - Detailed information on port packet statistics
 - Configuration saved to flash via the web-interface
 - Firmware updates via the web
