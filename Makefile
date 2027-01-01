@@ -126,6 +126,9 @@ endif
 ifeq ($(MACHINE_PCB_NAME),2088501109)
 	MACHINE_CC_FLAGS += -DPOE_CHIP_IP808AR -DPOE_PRESENT
 endif
+ifeq ($(MACHINE_PCB_NAME),S1100W_8GT_1SX_SE_V1_05)
+	MACHINE_CC_FLAGS += -DPOE_CHIP_HS104 -DPOE_PRESENT
+endif
 ifeq ($(MACHINE_PCB_NAME),S25G2106FP_V1_1)
 	MACHINE_CC_FLAGS += -DBOARD_S25G2106FP_V1_1
 endif
@@ -266,6 +269,7 @@ SRCS = \
 	syslog.c \
 	poe_rtl8238b.c \
 	poe_ip808ar.c \
+	poe_hs104.c \
 	telnetd.c \
 	timer.c \
 	udp_apps.c \
