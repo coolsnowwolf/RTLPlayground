@@ -1344,6 +1344,14 @@ void send_poe(void)
 			str_code_to_html(",\"shed\":");
 			bool_to_json(poe_st_shed);
 #endif
+#ifdef POE_CHIP_HS104
+			str_code_to_html(",\"proto\":");
+			itoa_html(poe_st_proto);
+			str_code_to_html(",\"wd\":");
+			itoa_html(poe_wd_min[poe_port_num]);
+			str_code_to_html(",\"wdm\":");
+			char_to_html(((poe_wd_mode >> poe_port_num) & 1) ? '1' : '0');
+#endif
 		}
 		char_to_html('}');
 	}

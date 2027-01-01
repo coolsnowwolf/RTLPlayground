@@ -1252,7 +1252,7 @@ static void handle_tick(void)
 
 		// Check for button presses once a second
 		handle_button();
-#ifdef POE_CHIP_IP808AR
+#if defined(POE_CHIP_IP808AR) || defined(POE_CHIP_HS104)
 		poe_poll();
 #endif
 		acl_poll();
