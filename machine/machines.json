@@ -51,11 +51,6 @@
     "pcb": "PB_2132"
   },
   {
-    "machine": "NETCORE_GS9",
-    "friendly_name": "Netcore GS9",
-    "pcb": "PB_2122"
-  },
-  {
     "machine": "GOALAKE_IG204",
     "friendly_name": "Goalake IG204",
     "pcb": "PB_2131"
@@ -92,9 +87,9 @@
     "pcb": "S1100W_8GT_1SX_SE_V1_05"
   },
   {
-    "machine": "HASIVO_S600W_4GT_2XGT_SE",
-    "friendly_name": "Hasivo S600W-4GT-2XGT-SE",
-    "pcb": "S600W_4GT_2XGT_SE"
+    "machine": "HASIVO_S600WP_4GT_2XGT_SE",
+    "friendly_name": "Hasivo S600WP-4GT-2XGT-SE",
+    "pcb": "RTL_4GT_2XGT_SE_V1_01"
   },
   {
     "machine": "HASIVO_S600W_4GT_1SX_1XGT",
@@ -102,9 +97,9 @@
     "pcb": "S600P-4G-1XTG-1SX"
   },
   {
-    "machine": "HASIVO_S600WP_4GT_2XGT_SE",
-    "friendly_name": "Hasivo S600WP-4GT-2XGT-SE",
-    "pcb": "RTL_4GT_2XGT_SE_V1_01"
+    "machine": "HASIVO_S600W_4GT_2XGT_SE",
+    "friendly_name": "Hasivo S600W-4GT-2XGT-SE",
+    "pcb": "S600W_4GT_2XGT_SE"
   },
   {
     "machine": "HISOURCE_HI_K0402WS_V2_0",
@@ -127,6 +122,11 @@
     "pcb": "PCB_K0801W_V2_0"
   },
   {
+    "machine": "HISOURCE_HI_K0801WS_V1_0",
+    "friendly_name": "Hisource Hi-K0801WS",
+    "pcb": "PCB_K0801W_V1_0"
+  },
+  {
     "machine": "HONGYAVISION_HYWS_SGT0204S",
     "friendly_name": "Hongyavision HYWS-SGT0204S",
     "pcb": "2G5F4_10G2_V1_01"
@@ -147,14 +147,14 @@
     "pcb": "PCB_SWTG018AS_A_V2_0_1_19649"
   },
   {
-    "machine": "HORACO_HC_SWTGW218AS_V2_0_1_19649",
-    "friendly_name": "Horaco HC-SWTGW218AS",
-    "pcb": "PCB_SWTG018AS_A_V2_0_1_19649"
-  },
-  {
     "machine": "HORACO_HC_SWTGW218AS_V2_0_16029",
     "friendly_name": "Horaco HC-SWTGW218AS",
     "pcb": "PCB_SWTG118AS_V2_0_16029"
+  },
+  {
+    "machine": "HORACO_HC_SWTGW218AS_V2_0_1_19649",
+    "friendly_name": "Horaco HC-SWTGW218AS",
+    "pcb": "PCB_SWTG018AS_A_V2_0_1_19649"
   },
   {
     "machine": "HORACO_ZX310S_4T2XH",
@@ -175,6 +175,12 @@
     "machine": "HORACO_ZX_SG4T2",
     "friendly_name": "Horaco ZX-SG4T2",
     "pcb": "PCB_SWTG024AS_A_V2_0_1_19650__UNMANAGED"
+  },
+  {
+    "machine": "HORACO_ZX_SWTG015AS",
+    "friendly_name": "Horaco ZX-SWTG015AS",
+    "pcb": "PCB_SWTG115AS_V1_0_11639",
+    "profile_header": "machine/DOTX_DX_1006N.h"
   },
   {
     "machine": "HORACO_ZX_SWTGW218AS",
@@ -238,11 +244,6 @@
     "pcb": "2M_PCB23_V2_2"
   },
   {
-    "machine": "KEEPLINK_KP_9000_9XHPML_X_V3_1",
-    "friendly_name": "keepLink KP-9000-9XHPML-X V3.1",
-    "pcb": "2M_PCB23_V3_1"
-  },
-  {
     "machine": "KEEPLINK_KP_9000_9XHML_X_V3_1",
     "friendly_name": "keepLiNK KP-9000-9XHML-X",
     "pcb": "2M_PCB23_V3_1"
@@ -263,9 +264,19 @@
     "pcb": "2M_PCB51_ML_V1_1"
   },
   {
+    "machine": "KEEPLINK_KP_9000_9XHPML_X_V3_1",
+    "friendly_name": "keepLink KP-9000-9XHPML-X V3.1",
+    "pcb": "2M_PCB23_V3_1"
+  },
+  {
     "machine": "KEEPLINK_KP_9000_9XH_X",
     "friendly_name": "keepLink KP-9000-9XH-X",
     "pcb": "2M_PCB23_V2_0"
+  },
+  {
+    "machine": "KuWFi_HG0801XG_P",
+    "friendly_name": "KuWfi HG0801XG-P",
+    "pcb": "HG0801XG_V1_1"
   },
   {
     "machine": "LIANGUO_2G5F4_10G2_V1_01",
@@ -284,6 +295,11 @@
     "pcb": "2G5F_10G_V1_03"
   },
   {
+    "machine": "LIANGUO_LG_SG13P_2_5G",
+    "friendly_name": "Lianguo LG-SG13P-2.5G",
+    "pcb": "4P_2_5G_V1_3"
+  },
+  {
     "machine": "LIANGUO_LG_SG4T2",
     "friendly_name": "Lianguo LG-SG4T2",
     "pcb": "PCB_SWTG024AS_A_V2_0_1_19650"
@@ -294,24 +310,9 @@
     "pcb": "PCB_SWTG115AS_V2_0_16030"
   },
   {
-    "machine": "LIANGUO_LG_SG13P_2_5G",
-    "friendly_name": "Lianguo LG-SG13P-2.5G",
-    "pcb": "4P_2_5G_V1_3"
-  },
-  {
     "machine": "MERCURY_SE106",
     "friendly_name": "Mercury SE106",
     "pcb": "MERCURY_SE106"
-  },
-  {
-    "machine": "MERCURY_SE106_NY214010955",
-    "friendly_name": "Mercury SE106 NY214010955",
-    "pcb": "MERCURY_SE106_NY214010955"
-  },
-  {
-    "machine": "MERCURY_SE106_V2",
-    "friendly_name": "Mercury SE106 V2.0",
-    "pcb": "2088500793"
   },
   {
     "machine": "MERCURY_SE106P",
@@ -324,9 +325,19 @@
     "pcb": "SE106P_PRO_2088501834"
   },
   {
+    "machine": "MERCURY_SE106_NY214010955",
+    "friendly_name": "Mercury SE106 NY214010955",
+    "pcb": "MERCURY_SE106_NY214010955"
+  },
+  {
     "machine": "MERCURY_SE106_PRO_V1_0",
     "friendly_name": "Mercury SE106 Pro V1.0",
     "pcb": "2088501190"
+  },
+  {
+    "machine": "MERCURY_SE106_V2",
+    "friendly_name": "Mercury SE106 V2.0",
+    "pcb": "2088500793"
   },
   {
     "machine": "MERCURY_SE109P_PRO",
@@ -362,7 +373,7 @@
     "machine": "MOKERLINK_2G05110GS",
     "friendly_name": "MokerLink 2G05110GS",
     "pcb": "PCB_SWTG115AS_V1_0_11639"
-  },  
+  },
   {
     "machine": "MOKERLINK_2G08110GSN",
     "friendly_name": "MokerLink 2G08110GSN",
@@ -379,9 +390,19 @@
     "pcb": "PCB_SWTG118AS_V2_0_16029"
   },
   {
+    "machine": "NETCORE_GS9",
+    "friendly_name": "Netcore GS9",
+    "pcb": "PB_2122"
+  },
+  {
     "machine": "NICGIGA_S25_0402_N",
     "friendly_name": "Nicgiga S25-0402-N",
     "pcb": "SR_S25G2206F_N_V1_2"
+  },
+  {
+    "machine": "NPA_AP_7024_2_5G",
+    "friendly_name": "NPA AP-7024-2.5G",
+    "pcb": "F7005_2_5GPOE_V1_0"
   },
   {
     "machine": "PCB_SWTG024AS_A_2_0_1",
@@ -424,6 +445,12 @@
     "pcb": "RTL_4GT_2S__V1_04"
   },
   {
+    "machine": "SEEKER_RTL_4GT_2S_PLUS_V1_03",
+    "friendly_name": "SEEKER RTL-4GT-2S+ V1.03",
+    "pcb": "SEEKER_RTL_4GT_2S_PLUS_V1_03",
+    "profile_header": "machine/SEEKER_RTL_4GT_2S_PLUS_V1_03.h"
+  },
+  {
     "machine": "SIRIVISION_S25G2206FP_V1_1",
     "friendly_name": "SIRIVISION S25G2206FP V1.1",
     "pcb": "S25G2206FP_V1_1"
@@ -432,11 +459,6 @@
     "machine": "SIRIVISION_SR_S25G1006_N",
     "friendly_name": "Sirivision SR-S25G1006-N",
     "pcb": "S25G2006P_N_V1_1"
-  },
-  {
-    "machine": "SIRIVISION_SR_S25G2206F",
-    "friendly_name": "Sirivision SR-S25G2206F",
-    "pcb": "SR_S25G2206F_N_V1_2"
   },
   {
     "machine": "SIRIVISION_SR_S25G2106F",
@@ -449,10 +471,24 @@
     "pcb": "S25G1109FP_V1_3"
   },
   {
-    "machine": "SEEKER_RTL_4GT_2S_PLUS_V1_03",
-    "friendly_name": "SEEKER RTL-4GT-2S+ V1.03",
-    "pcb": "SEEKER_RTL_4GT_2S_PLUS_V1_03",
-    "profile_header": "machine/SEEKER_RTL_4GT_2S_PLUS_V1_03.h"
+    "machine": "SIRIVISION_SR_S25G2206F",
+    "friendly_name": "Sirivision SR-S25G2206F",
+    "pcb": "SR_S25G2206F_N_V1_2"
+  },
+  {
+    "machine": "SODOLA_SGT0108S",
+    "friendly_name": "Sodola SGT0108S",
+    "pcb": "25GF_10G_V1_03"
+  },
+  {
+    "machine": "SODOLA_SL902_SWTG018AS",
+    "friendly_name": "Sodola SL902-SWTG018AS",
+    "pcb": "PCB_SWTG018AS_V2_1_0_19030"
+  },
+  {
+    "machine": "SODOLA_SL902_SWTG024AS",
+    "friendly_name": "Sodola SL902-SWTG024AS",
+    "pcb": "PCB_SWTG024AS_V2_1_1_19023"
   },
   {
     "machine": "SODOLA_SL902_SWTGW124AS",
@@ -465,14 +501,19 @@
     "pcb": "PCB_SWTG024AS_V2_1_0_19023__1S1C"
   },
   {
+    "machine": "SODOLA_SL902_SWTGW218AS",
+    "friendly_name": "Sodola SL902-SWTGW218AS",
+    "pcb": "PCB_SWTG018AS_V2_1_0_19030"
+  },
+  {
+    "machine": "SODOLA_SL_SWTGW0108P",
+    "friendly_name": "Sodola SL-SWTGW0108P",
+    "pcb": "S1100W_8GT_1SX_73N_V1_04"
+  },
+  {
     "machine": "SODOLA_SL_SWTGW215AS_D",
     "friendly_name": "Sodola SL-SWTGW215AS-D",
     "pcb": "PCB_SWTG115AS_V2_1_17443"
-  },
-  {
-    "machine": "SODOLA_SGT0108S",
-    "friendly_name": "Sodola SGT0108S",
-    "pcb": "25GF_10G_V1_03"
   },
   {
     "machine": "STEAMEMO_IG204_V1",
@@ -510,6 +551,11 @@
     "pcb": "10061921_V1_1"
   },
   {
+    "machine": "TP_LINK_TL_SG108S_M2",
+    "friendly_name": "TP-Link TL-SG108S-M2",
+    "pcb": "2000000873"
+  },
+  {
     "machine": "TRENDNET_TEG_S562",
     "friendly_name": "Trendnet TEG-S562",
     "pcb": "270_NB1_MS206B004A1_REV_A1"
@@ -535,19 +581,24 @@
     "pcb": "MD09HT_V30"
   },
   {
-    "machine": "XIKESTOR_SKS3200_4E2X",
-    "friendly_name": "XikeStor SKS3200-4E2X",
-    "pcb": "PCB_SWTG024AS_V2_1_0_19023"
-  },
-  {
     "machine": "XIKESTOR_SKS3200M_8GPY1XF",
     "friendly_name": "XikeStor SKS3200M-8GPY1XF",
     "pcb": "PCB_SWTG118AS_V2_1_17462"
   },
   {
+    "machine": "XIKESTOR_SKS3200_4E2X",
+    "friendly_name": "XikeStor SKS3200-4E2X",
+    "pcb": "PCB_SWTG024AS_V2_1_0_19023"
+  },
+  {
     "machine": "XIKESTOR_SKS3200_8E1X",
     "friendly_name": "XikeStor SKS3200-8E1X",
     "pcb": "PCB_SWTG018AS_V2_1_0_19030"
+  },
+  {
+    "machine": "XIKESTOR_SKS3200_8E1X_P",
+    "friendly_name": "XikeStor SKS3200-8E1X-P",
+    "pcb": "PCB_AFG_SWTG118ANS_V1_2_17459"
   },
   {
     "machine": "XIKESTOR_SKS3210_4E2X",
@@ -570,14 +621,19 @@
     "pcb": "PCB_SWTG018AS_A_V2_0_1_19649"
   },
   {
+    "machine": "YULINCA_2G09110GSN",
+    "friendly_name": "YuLinca 2G09110GSN",
+    "pcb": "PCB_SWTG018AS_A_V2_0_1_19649"
+  },
+  {
     "machine": "ZOERAX_HG0402XG",
     "friendly_name": "ZoeRax HG0402XG",
     "pcb": "HG0402XG_V1_1"
   },
   {
-    "machine": "SODOLA_SL_SWTGW0108P",
-    "friendly_name": "Sodola SL-SWTGW0108P",
-    "pcb": "S1100W_8GT_1SX_73N_V1_04"
+    "machine": "ZX-SWTG024AS",
+    "friendly_name": "ZX-SWTG024AS",
+    "pcb": "PCB_SWTG024AS_V1_0_16584"
   },
   {
     "machine": "ZX_SWTG015AS",
@@ -589,36 +645,5 @@
     "machine": "ZX_SWTG018AS",
     "friendly_name": "ZX-SWTG018AS",
     "pcb": "PCB_SWTG118AS_V1_0_11430"
-  },
-  {
-    "machine": "ZX-SWTG024AS",
-    "friendly_name": "ZX-SWTG024AS",
-    "pcb": "PCB_SWTG024AS_V1_0_16584"
-  },
-  {
-    "machine": "HORACO_ZX_SWTG015AS",
-    "friendly_name": "Horaco ZX-SWTG015AS",
-    "pcb": "PCB_SWTG115AS_V1_0_11639",
-    "profile_header": "machine/DOTX_DX_1006N.h"
-  },
-  {
-    "machine": "SODOLA_SL902_SWTGW218AS",
-    "friendly_name": "Sodola SL902-SWTGW218AS",
-    "pcb": "PCB_SWTG018AS_V2_1_0_19030"
-  },
-  {
-    "machine": "SODOLA_SL902_SWTG018AS",
-    "friendly_name": "Sodola SL902-SWTG018AS",
-    "pcb": "PCB_SWTG018AS_V2_1_0_19030"
-  },
-  {
-    "machine": "TP_LINK_TL_SG108S_M2",
-    "friendly_name": "TP-Link TL-SG108S-M2",
-    "pcb": "2000000873"
-  },
-  {
-    "machine": "KuWFi_HG0801XG_P",
-    "friendly_name": "KuWfi HG0801XG-P",
-    "pcb": "HG0801XG_V1_1"
   }
 ]
